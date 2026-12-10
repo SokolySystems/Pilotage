@@ -14,7 +14,7 @@ if [ -n "$checkout" ] && [ -f "$checkout/release-manifest.json" ] && \
   cp "$checkout/release-manifest.json" "$manifest"
 else
   curl --fail --location --retry 3 --silent --show-error \
-    "https://raw.githubusercontent.com/luofang34/Indicate/$revision/release-manifest.json" \
+    "https://raw.githubusercontent.com/SokolySystems/Indicate/$revision/release-manifest.json" \
     --output "$manifest"
 fi
 
@@ -48,7 +48,7 @@ check_equal "glyph pack hash" \
   "$(jq -r '.glyphPackHash' "$manifest")"
 
 cargo_revisions="$(
-  sed -nE 's/.*Indicate\.git", rev = "([0-9a-f]+)".*/\1/p' Cargo.toml |
+  sed -nE 's/.*Indicate(\.git)?", rev = "([0-9a-f]+)".*/\2/p' Cargo.toml |
     sort -u
 )"
 if [ "$cargo_revisions" != "$revision" ]; then
