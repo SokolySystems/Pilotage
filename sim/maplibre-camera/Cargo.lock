@@ -1648,7 +1648,7 @@ dependencies = [
 [[package]]
 name = "indicate-frames"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/Indicate.git?rev=c70fdefc6f89b935b6ce956d4478aff1a44d783c#c70fdefc6f89b935b6ce956d4478aff1a44d783c"
+source = "git+https://github.com/SokolySystems/Indicate.git?rev=c70fdefc6f89b935b6ce956d4478aff1a44d783c#c70fdefc6f89b935b6ce956d4478aff1a44d783c"
 dependencies = [
  "libm",
  "thiserror 2.0.21",
@@ -3811,7 +3811,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 [[package]]
 name = "turret-core"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/Turret?rev=30f6ba9725200724245819680cc50a970e99965b#30f6ba9725200724245819680cc50a970e99965b"
+source = "git+https://github.com/SokolySystems/Turret?rev=30f6ba9725200724245819680cc50a970e99965b#30f6ba9725200724245819680cc50a970e99965b"
 dependencies = [
  "thiserror 2.0.21",
 ]

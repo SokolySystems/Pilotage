@@ -80,42 +80,42 @@ exclude = ["sim/jsbsim-sidecar", "sim/maplibre-camera"]
 edition = "2024"
 
 [workspace.dependencies]
-turret-dji = { git = "https://github.com/luofang34/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
-turret-core = { git = "https://github.com/luofang34/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
-turret-mavlink = { git = "https://github.com/luofang34/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
+turret-dji = { git = "https://github.com/SokolySystems/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
+turret-core = { git = "https://github.com/SokolySystems/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
+turret-mavlink = { git = "https://github.com/SokolySystems/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }
 # The Aviate XIL contract crates are consumed only at one exact upstream
 # revision: both crates must always pin the identical rev so the layout
 # types, the transport, and the canonical object name cannot drift apart.
-aviate-xil-contract = { git = "https://github.com/luofang34/Aviate.git", rev = "c864498e2b90498e84be4ca32599812ce878665d" }
-aviate-xil-shm = { git = "https://github.com/luofang34/Aviate.git", rev = "c864498e2b90498e84be4ca32599812ce878665d" }
+aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate.git", rev = "328eb6f6390cbe7ca7a68bfdee6864bdefc2f6b7" }
+aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate.git", rev = "328eb6f6390cbe7ca7a68bfdee6864bdefc2f6b7" }
 # The Navigate crates are consumed only at one exact upstream revision:
 # all five crates must always pin the identical rev so the contract
 # vocabulary, fusion, plan sequencing, guidance, and geodesy cannot
 # drift apart (the same discipline as the aviate-xil pins above).
-navigate-contract = { git = "https://github.com/luofang34/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-geodesy = { git = "https://github.com/luofang34/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-fusion = { git = "https://github.com/luofang34/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-route = { git = "https://github.com/luofang34/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-guidance = { git = "https://github.com/luofang34/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-contract = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-geodesy = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-fusion = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-route = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-guidance = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
 # The instrument family is consumed only at one exact upstream revision:
 # every Indicate crate must always pin the identical rev so the state ABI,
 # the scene vocabulary, the panels, and the registry digest cannot drift
 # apart. The pilot of a change that moves the cross-shell scene digest
 # advances this pin as part of that change (ADR-0034).
-indicate-frames = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-alerts = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-scene = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-state = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-glyphs = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-panels = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-feeder = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
-indicate-instrument-registry = { git = "https://github.com/luofang34/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-frames = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-alerts = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-scene = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-state = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-glyphs = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-panels = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-feeder = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
+indicate-instrument-registry = { git = "https://github.com/SokolySystems/Indicate.git", rev = "c70fdefc6f89b935b6ce956d4478aff1a44d783c" }
 # The presentation input crates use exact revisions. The FFI facade and the
 # portable adapter must read the same snapshot schemas.
-surveillance-core = { git = "https://github.com/luofang34/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
-surveillance-geojson = { git = "https://github.com/luofang34/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
-airmass-core = { git = "https://github.com/luofang34/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
-airmass-geojson = { git = "https://github.com/luofang34/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
+surveillance-core = { git = "https://github.com/SokolySystems/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
+surveillance-geojson = { git = "https://github.com/SokolySystems/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
+airmass-core = { git = "https://github.com/SokolySystems/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
+airmass-geojson = { git = "https://github.com/SokolySystems/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
 aerocontext-core = "0.4.5"
 aerocontext-planning = "0.4.5"
 aerocontext-navdata = { version = "0.4.5", default-features = false }
@@ -190,12 +190,12 @@ pilotage-flight-quality = { path = "crates/pilotage-flight-quality" }
 pilotage-durable-storage = { path = "crates/pilotage-durable-storage" }
 pilotage-tuning-feedback = { path = "crates/pilotage-tuning-feedback" }
 pilotage-terrain-query = { path = "crates/pilotage-terrain-query" }
-# The shared world model (luofang34/world): every crate of that workspace
+# The shared world model (SokolySystems/world): every crate of that workspace
 # is pinned to the identical rev so geodesy, gravity, atmosphere, and the
 # magnetic field come from one release.
-world-core = { git = "https://github.com/luofang34/world", rev = "8f09edf87317bc4981d19d9a5258c9d863d1fb2c" }
-world-geomag = { git = "https://github.com/luofang34/world", rev = "8f09edf87317bc4981d19d9a5258c9d863d1fb2c" }
-world-atmosphere = { git = "https://github.com/luofang34/world", rev = "8f09edf87317bc4981d19d9a5258c9d863d1fb2c" }
+world-core = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
+world-geomag = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
+world-atmosphere = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
 pilotage-world = { path = "crates/pilotage-world", default-features = false }
 flight-tune = { path = "tools/flight-tune" }
 flight-tune-campaign = { path = "tools/flight-tune-campaign" }
