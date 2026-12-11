@@ -72,9 +72,6 @@ members = [
     "crates/pilotage-aircraft",
     "crates/pilotage-host-core",
 ]
-# The world-model camera links the maplibre-rs fork and its GPU stack; it
-# builds on its own so the workspace does not compile a renderer.
-exclude = ["sim/jsbsim-sidecar", "sim/maplibre-camera"]
 
 [workspace.package]
 edition = "2024"
@@ -86,8 +83,8 @@ turret-mavlink = { git = "https://github.com/SokolySystems/Turret", rev = "30f6b
 # The Aviate XIL contract crates are consumed only at one exact upstream
 # revision: both crates must always pin the identical rev so the layout
 # types, the transport, and the canonical object name cannot drift apart.
-aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate.git", rev = "328eb6f6390cbe7ca7a68bfdee6864bdefc2f6b7" }
-aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate.git", rev = "328eb6f6390cbe7ca7a68bfdee6864bdefc2f6b7" }
+aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate.git", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
+aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate.git", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
 # The Navigate crates are consumed only at one exact upstream revision:
 # all five crates must always pin the identical rev so the contract
 # vocabulary, fusion, plan sequencing, guidance, and geodesy cannot

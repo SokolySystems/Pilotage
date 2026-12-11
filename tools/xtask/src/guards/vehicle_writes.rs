@@ -53,10 +53,7 @@ pub(crate) const LINK: Rule = Rule {
 /// Parameters a simulation backend hands its SITL binary at start-up.
 pub(crate) const SITL_LAUNCH: Rule = Rule {
     trees: &["tools", "sim"],
-    writers: &[
-        "tools/xtask/src/backend/px4_jsbsim.rs",
-        "tools/xtask/src/backend/ardupilot_sitl.rs",
-    ],
+    writers: &["tools/xtask/src/backend/ardupilot_sitl.rs"],
     tokens: &["PX4_PARAM_", "\"--defaults\""],
 };
 

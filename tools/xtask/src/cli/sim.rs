@@ -16,7 +16,6 @@ pub(super) fn parse_sim(args: &[String]) -> Result<SimArgs, XtaskError> {
         join_token_file: None,
         instance: 0,
         ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-        sim_camera: false,
     };
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
@@ -36,10 +35,6 @@ pub(super) fn parse_sim(args: &[String]) -> Result<SimArgs, XtaskError> {
                 )?)?);
             }
             "--ready-timeout" => sim.ready_timeout_s = required_timeout(&mut iter)?,
-            "--camera" => {
-                sim.sim_camera =
-                    crate::camera::parse_choice(&required_value(&mut iter, "--camera")?)?;
-            }
             other => {
                 return Err(XtaskError::Usage {
                     message: format!("unknown sim flag {other:?}"),

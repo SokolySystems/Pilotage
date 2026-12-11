@@ -173,7 +173,6 @@ fn no_backend_writes_the_control_feel_variable_itself() {
                 web_root: std::env::temp_dir(),
                 instance: 0,
                 ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-                sim_camera: false,
             };
             let env = backend_for(backend).expect("known backend").host_env(&ctx);
             assert!(
@@ -212,7 +211,6 @@ fn a_physical_session_is_handed_no_control_feel_law() {
             web_root: std::env::temp_dir(),
             instance: 0,
             ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-            sim_camera: false,
         };
         let declared = backend_for(backend)
             .expect("known backend")
@@ -251,7 +249,6 @@ fn an_operators_own_control_feel_law_is_not_replaced() {
         web_root: std::env::temp_dir(),
         instance: 0,
         ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-        sim_camera: false,
     };
 
     let operators = std::ffi::OsString::from("/tmp/an-operators-own-tuning.json");
@@ -321,10 +318,6 @@ fn backend_selection_fails_closed() {
     assert_eq!(
         backend_for("aviate-xplane").expect("known").name(),
         "aviate-xplane"
-    );
-    assert_eq!(
-        backend_for("px4-jsbsim").expect("known").name(),
-        "px4-jsbsim"
     );
     let refusal = backend_for("px4-flightgear");
     assert!(matches!(refusal, Err(XtaskError::UnknownBackend { .. })));

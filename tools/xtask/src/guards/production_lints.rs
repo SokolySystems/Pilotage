@@ -36,20 +36,12 @@ pub(crate) struct FfiCrate {
 }
 
 /// Every crate that binds a foreign library.
-pub(crate) const FFI_CRATES: &[FfiCrate] = &[
-    FfiCrate {
-        workspace_package: None,
-        dir: "sim/jsbsim-sidecar",
-        feature: Some("cpp"),
-        unsafe_module: "src/engine/ffi.rs",
-    },
-    FfiCrate {
-        workspace_package: Some("pilotage-dji-usb"),
-        dir: "adapters/dji-usb",
-        feature: None,
-        unsafe_module: "src/ffi.rs",
-    },
-];
+pub(crate) const FFI_CRATES: &[FfiCrate] = &[FfiCrate {
+    workspace_package: Some("pilotage-dji-usb"),
+    dir: "adapters/dji-usb",
+    feature: None,
+    unsafe_module: "src/ffi.rs",
+}];
 
 /// The panic-capable operations no production target may use.
 const PANIC_LINTS: [&str; 3] = [
