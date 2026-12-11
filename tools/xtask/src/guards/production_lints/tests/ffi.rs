@@ -40,15 +40,14 @@ fn dji_usb_registers_only_its_ffi_source_file() {
 
 #[test]
 fn an_optional_binding_is_linted_with_its_feature_on() {
-    let sidecar = FfiCrate {
+    let optional = FfiCrate {
         workspace_package: None,
-        dir: "sim/jsbsim-sidecar",
-        feature: Some("cpp"),
-        unsafe_module: "src/engine/ffi.rs",
+        dir: "fixtures/optional-ffi",
+        feature: Some("native"),
+        unsafe_module: "src/ffi.rs",
     };
-    assert!(FFI_CRATES.contains(&sidecar));
-    let plan = clippy_invocations(&[sidecar]);
-    assert!(plan[1].join(" ").contains("--features cpp"));
+    let plan = clippy_invocations(&[optional]);
+    assert!(plan[1].join(" ").contains("--features native"));
 }
 
 #[test]

@@ -101,18 +101,6 @@ jobs:
       - name: Cache cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      # The production lint guard lints the JSBSim sidecar's `cpp` feature,
-      # which links JSBSim's C++ library, an external checkout at the
-      # release the build script pins; the cache key follows the pin.
-      - name: Cache the JSBSim build
-        uses: actions/cache@v6
-        with:
-          path: ~/jsbsim
-          key: jsbsim-${{ runner.os }}-${{ hashFiles('scripts/build-jsbsim.sh') }}
-
-      - name: Build JSBSim
-        run: cargo run -p xtask --quiet -- build-jsbsim
-
       - name: Install wasm-bindgen CLI
         run: cargo install wasm-bindgen-cli --version 0.2.126 --locked
 

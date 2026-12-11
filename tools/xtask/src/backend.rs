@@ -12,12 +12,10 @@ use crate::readiness::Readiness;
 
 mod ardupilot_sitl;
 pub(crate) mod aviate_gz;
-mod aviate_jsbsim;
 mod aviate_xplane;
 mod betaflight_sitl;
 pub(crate) mod gz;
 pub(crate) mod px4_gz;
-mod px4_jsbsim;
 mod px4_xplane;
 mod xplane_handshake;
 mod xplane_simulator;
@@ -52,8 +50,6 @@ pub struct SessionContext {
     /// prove it is up, s (`--ready-timeout`). One value for every
     /// backend: a loaded machine slows them all alike.
     pub ready_timeout_s: u64,
-    /// Add the world-model camera stage (`--camera maplibre`).
-    pub sim_camera: bool,
 }
 
 /// The `--ready-timeout` default, s. A PX4 SITL boots in about 20 s on an
@@ -77,7 +73,6 @@ impl SessionContext {
             join_token_file: None,
             instance: 0,
             ready_timeout_s: DEFAULT_READY_TIMEOUT_S,
-            sim_camera: false,
         }
     }
 }
@@ -338,19 +333,9 @@ pub(crate) const BACKENDS: &[BackendEntry] = &[
         make: || Box::new(aviate_gz::AviateGz),
     },
     BackendEntry {
-        name: "aviate-jsbsim",
-        alias: None,
-        make: || Box::new(aviate_jsbsim::AviateJsbsim),
-    },
-    BackendEntry {
         name: "px4-gz",
         alias: Some("px4"),
         make: || Box::new(px4_gz::Px4Gz::default()),
-    },
-    BackendEntry {
-        name: "px4-jsbsim",
-        alias: None,
-        make: || Box::new(px4_jsbsim::Px4Jsbsim::default()),
     },
     BackendEntry {
         name: "px4-xplane",

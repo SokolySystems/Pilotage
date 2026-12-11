@@ -11,13 +11,13 @@ commands:
       tear it down on ctrl-c.
 
       --fc <name>          FC backend: aviate-gz (alias aviate, default),
-                           aviate-jsbsim, px4-gz (alias px4), px4-jsbsim,
-                           px4-xplane, aviate-xplane, ardupilot-sitl (alias
-                           ardupilot), or betaflight-sitl (alias
-                           betaflight); px4-gz takes a vehicle model
-                           as px4-gz:<model>: x500_gimbal (default) or
-                           rc_cessna; px4-jsbsim as px4-jsbsim:<model>:
-                           quad (default) or plane
+                           px4-gz (alias px4), px4-xplane, aviate-xplane,
+                           ardupilot-sitl (alias ardupilot), or
+                           betaflight-sitl (alias betaflight); px4-gz takes
+                           a vehicle model as px4-gz:<model>: x500_gimbal
+                           (default) or rc_cessna. (For JSBSim and 3D
+                           rendered camera simulation, see
+                           SokolySystems/Simulate.)
       --profile <profile>  physical | simulation (default) | oracle-only
       --port <port>        host WebTransport port (default: 4433)
       --viewer-port <port> static viewer port (default: 8080)
@@ -30,10 +30,6 @@ commands:
       --join-token-file <path> absolute path to the host's local join-code file
       --ready-timeout <s>  how long each simulator and flight-controller
                            stage may take to come up (default: 180)
-      --camera <camera>    none (default) | maplibre: render the vehicle's
-                           cameras from the map world model at its
-                           simulator truth, on port 46000 + instance,
-                           instead of the backend's own camera
 
   fleet --vehicle <backend>[:<model>] [--vehicle ...] [options]
       Launch one session per vehicle, each with its own simulator,
@@ -59,7 +55,6 @@ commands:
                            for a threshold, its ground elevation (m
                            MSL), and the runway's true course
       --ready-timeout <s>  as for sim, per vehicle (default: 180)
-      --camera <camera>    as for sim, for every vehicle (default: none)
       --open               open every vehicle's viewer URL
       --no-open            open none (default)
 
@@ -120,16 +115,8 @@ commands:
       on 127.0.0.1 unless --bind says otherwise; port 0 picks a free port
       and prints it.
 
-  build-jsbsim
-      Clone JSBSim v1.3.3 into $JSBSIM_DIR (default: ~/jsbsim) when it
-      is absent, then build and install its static library into
-      $JSBSIM_DIR/install with CMake. Only JSBSIM_ENGINE=cpp needs it:
-      px4-jsbsim and aviate-jsbsim sessions fly the pure-Rust port unless
-      JSBSIM_ENGINE=cpp chooses this C++ library.
-
   build-sim-terrain
-      Fetch AWS Terrain Tiles around N51 into target/sim-terrain/n51.mbtiles,
-      the ground px4-jsbsim and aviate-jsbsim sessions stand their vehicles on.
+      Fetch AWS Terrain Tiles around N51 into target/sim-terrain/n51.mbtiles.
 
   help
       Print this help text.";

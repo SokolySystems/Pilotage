@@ -1,6 +1,6 @@
 //! Argument parsing for the xtask entry point: `sim`, `fleet`, `mission`, `reset`,
-//! `handshake`, `affected`, `guards`, `serve-viewer`, `build-jsbsim`,
-//! `build-sim-terrain`, `help`.
+//! `handshake`, `affected`, `guards`, `serve-viewer`, `build-sim-terrain`,
+//! `help`.
 
 use crate::error::XtaskError;
 
@@ -43,8 +43,6 @@ pub struct SimArgs {
     /// How long each simulator and FC stage may take to come up, s
     /// (`--ready-timeout`).
     pub ready_timeout_s: u64,
-    /// Add the world-model camera stage (`--camera maplibre`).
-    pub sim_camera: bool,
 }
 
 /// Options for `cargo xtask fleet`.
@@ -71,9 +69,6 @@ pub struct FleetArgs {
     /// How long each simulator and FC stage may take to come up, s
     /// (`--ready-timeout`).
     pub ready_timeout_s: u64,
-    /// Add the world-model camera stage to every vehicle
-    /// (`--camera maplibre`).
-    pub sim_camera: bool,
 }
 
 /// A parsed xtask invocation.
@@ -104,8 +99,6 @@ pub enum Command {
     },
     /// Serve a directory to the browser viewer.
     ServeViewer(crate::viewer_server::ServeViewerArgs),
-    /// Clone, build, and install the pinned JSBSim release.
-    BuildJsbsim,
     /// Fetch and pack every site's simulator terrain.
     BuildSimTerrain,
     /// Print usage.
@@ -139,14 +132,13 @@ pub fn parse_args(args: &[String]) -> Result<Command, XtaskError> {
         "serve-viewer" => Ok(Command::ServeViewer(crate::viewer_server::parse_args(
             rest,
         )?)),
-        "build-jsbsim" => without_arguments(rest, "build-jsbsim", Command::BuildJsbsim),
         "build-sim-terrain" => {
             without_arguments(rest, "build-sim-terrain", Command::BuildSimTerrain)
         }
         "help" | "--help" | "-h" => Ok(Command::Help),
         other => Err(XtaskError::Usage {
             message: format!(
-                "unknown command {other:?} (expected sim, fleet, mission, reset, handshake, affected, guards, serve-viewer, build-jsbsim, build-sim-terrain, or help)"
+                "unknown command {other:?} (expected sim, fleet, mission, reset, handshake, affected, guards, serve-viewer, build-sim-terrain, or help)"
             ),
         }),
     }
@@ -248,7 +240,6 @@ fn parse_fleet(args: &[String]) -> Result<FleetArgs, XtaskError> {
         open: false,
         site: crate::site::DEFAULT_SITE,
         ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-        sim_camera: false,
     };
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
@@ -264,10 +255,6 @@ fn parse_fleet(args: &[String]) -> Result<FleetArgs, XtaskError> {
             }
             "--site" => fleet.site = crate::site::parse(&required_value(&mut iter, "--site")?)?,
             "--ready-timeout" => fleet.ready_timeout_s = required_timeout(&mut iter)?,
-            "--camera" => {
-                fleet.sim_camera =
-                    crate::camera::parse_choice(&required_value(&mut iter, "--camera")?)?;
-            }
             "--open" => fleet.open = true,
             "--no-open" => fleet.open = false,
             other => {

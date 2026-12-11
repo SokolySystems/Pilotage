@@ -23,30 +23,6 @@ fn sim_defaults_are_the_documented_ones() {
     assert_eq!(sim.instance, 0, "one session per machine is the default");
     assert!(!sim.lan, "the session serves loopback only by default");
     assert_eq!(sim.join_token_file, None);
-    assert!(!sim.sim_camera, "the backend's own camera by default");
-}
-
-#[test]
-fn the_camera_stage_is_chosen_by_name_and_unknown_cameras_fail_closed() {
-    let Command::Sim(sim) = parse_args(&args(&["sim", "--camera", "maplibre"])).expect("parses")
-    else {
-        panic!("expected sim");
-    };
-    assert!(sim.sim_camera);
-    let Command::Fleet(fleet) = parse_args(&args(&[
-        "fleet",
-        "--vehicle",
-        "px4",
-        "--camera",
-        "maplibre",
-    ]))
-    .expect("parses") else {
-        panic!("expected fleet");
-    };
-    assert!(fleet.sim_camera);
-    assert!(parse_args(&args(&["sim", "--camera", "gazebo"])).is_err());
-    assert!(parse_args(&args(&["sim", "--camera"])).is_err());
-    assert!(USAGE.contains("--camera <camera>"));
 }
 
 #[test]
@@ -373,20 +349,6 @@ fn ready_timeout_defaults_to_180_s_and_is_settable_on_sim_and_fleet() {
         );
     }
     assert!(USAGE.contains("--ready-timeout <s>"));
-}
-
-#[test]
-fn build_jsbsim_takes_no_arguments_and_is_documented() {
-    assert_eq!(
-        parse_args(&args(&["build-jsbsim"])).expect("parses"),
-        Command::BuildJsbsim
-    );
-    assert!(matches!(
-        parse_args(&args(&["build-jsbsim", "--tag", "v1.2.0"])),
-        Err(XtaskError::Usage { .. })
-    ));
-    assert_eq!(USAGE.matches("\n  build-jsbsim\n").count(), 1);
-    assert!(USAGE.contains(super::super::jsbsim::JSBSIM_TAG));
 }
 
 #[test]
