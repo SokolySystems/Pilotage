@@ -1,5 +1,5 @@
 use super::*;
-use indicate_frames::{ClockId, FrameId, FrameKind};
+use pilotage_camera_calibration::frames::{ClockId, FrameId, FrameKind};
 
 #[test]
 fn encoding_preserves_instances_and_does_not_merge_equal_clock_domains() {

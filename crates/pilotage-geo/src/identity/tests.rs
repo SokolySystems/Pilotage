@@ -1,6 +1,6 @@
 //! Tests for source identity, typed age, and coherent-snapshot binding.
 
-use indicate_frames::{ClockDomain, TimeScale, Timestamp};
+use pilotage_camera_calibration::frames::{ClockDomain, TimeScale, Timestamp};
 
 use super::{CoherentSnapshot, IntegrityLevel, SourceIncarnation, SourceStamp};
 use crate::error::AgeError;

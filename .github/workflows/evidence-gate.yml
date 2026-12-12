@@ -11,11 +11,12 @@
 # missing selector, or a missing artifact — reddens this job. Durable
 # evidence resolution is enforced; the review verdict is not.
 #
-# The gate tool itself lives upstream (indicate-evidence in the Indicate
-# repository, pinned below at the same rev the workspace pins); its own
-# tests and negative-fixture batteries run in that repository's CI. The
-# instruments evidence graph travels with the panels and is gated there
-# too; the graphs here are the ones whose sources live in this tree.
+# The gate tool itself lives upstream (`indicate-evidence` CLI in the Indicate
+# repository, installed below as a standalone CI tool — not a Cargo workspace
+# dependency of Pilotage); its own tests and negative-fixture batteries run in
+# that repository's CI. The instruments evidence graph travels with the panels
+# and is gated there too; the graphs here are the ones whose sources live in
+# this tree.
 name: Evidence trace gate
 
 on:

@@ -4,9 +4,8 @@ use pilotage_protocol::ADMISSION_REJECTED_CLOSE_CODE;
 
 #[test]
 fn browser_fixture_matches_the_host_admission_close_code() -> Result<(), serde_json::Error> {
-    let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../clients/web/session-admission-fixture.json"
-    ))?;
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/session-admission-fixture.json"))?;
     assert_eq!(
         fixture
             .get("rejectedCloseCode")

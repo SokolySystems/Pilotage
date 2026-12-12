@@ -22,7 +22,7 @@ use pilotage_session::{
 use pilotage_session_host::runtime::encode_envelope_message;
 use pilotage_timing::{MonoTimestamp, StalenessPolicy};
 
-const FIXTURE: &str = include_str!("../../../clients/web-control/server-welcome-fixture.json");
+const FIXTURE: &str = include_str!("fixtures/server-welcome-fixture.json");
 
 /// The motion scope's actions: an arm and a mode request whose
 /// multi-value target list the browser must decode PACKED.

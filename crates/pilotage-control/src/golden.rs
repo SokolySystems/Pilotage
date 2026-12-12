@@ -16,7 +16,7 @@ use crate::device::SelectOutcome;
 use crate::plan::{AXIS_PITCH, AXIS_ROLL, AXIS_THROTTLE, AXIS_YAW, ControlPlan, LeaseAction};
 use crate::sample::{ButtonSample, Mode, RawSample, SessionState};
 
-const VECTORS: &str = include_str!("../../../clients/web-control/golden-vectors.json");
+const VECTORS: &str = include_str!("../tests/fixtures/golden-vectors.json");
 
 /// Both harnesses build pad samples with this many buttons, so pressed-set
 /// semantics match bit for bit.

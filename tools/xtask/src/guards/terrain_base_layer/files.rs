@@ -1,12 +1,8 @@
-//! The text checks: the terrain build crate, the Apple client sources,
-//! the project file, the ignore list, and the archive builders.
+//! The terrain build crate isolation checks against the SVS-02 package path.
 
 use std::path::Path;
 
-use super::{
-    BUILDER, BUILDER_LIB, BUILDER_MANIFEST, BUILDER_TESTS, COASTLINE_FETCHER, GENERATOR, GITIGNORE,
-    Inputs, MAP_VIEW, PROJECT, RESOLVER, STYLE, require,
-};
+use super::{BUILDER, BUILDER_LIB, BUILDER_MANIFEST, BUILDER_TESTS, Inputs, require};
 
 /// The names that belong to the SVS-02 package path.
 const PACKAGE_NAMES: [&str; 4] = [
@@ -71,91 +67,4 @@ fn any_rust_file_names_a_package(dir: &Path) -> bool {
             false
         }
     })
-}
-
-/// The client resolves the bundled archives offline, stops at the
-/// closest zoom, and keeps the archives out of version control.
-pub(super) fn check_client(inputs: &Inputs, refusals: &mut Vec<String>) {
-    let resolver = inputs.text(RESOLVER);
-    let map_view = inputs.text(MAP_VIEW);
-    require(
-        resolver.contains("SituationTerrain.manifest") && resolver.contains("maximumZoomLevel"),
-        "the closest zoom must be read from the terrain manifest",
-        refusals,
-    );
-    require(
-        map_view.contains("mapView.maximumZoomLevel = maximumZoomLevel"),
-        "the map must apply a closest zoom",
-        refusals,
-    );
-    let style = inputs.text(STYLE).to_ascii_lowercase();
-    require(
-        !(style.contains("http://") || style.contains("https://")),
-        "the base style must have no network URL",
-        refusals,
-    );
-    require(
-        [
-            "components.scheme = \"mbtiles\"",
-            "archiveURL.path.hasPrefix(\"/\")",
-            "forResource: \"SituationCoastline\"",
-            "forResource: \"SituationTerrain\"",
-        ]
-        .iter()
-        .all(|needle| resolver.contains(needle)),
-        "the client must resolve an absolute bundled mbtiles URL at run time",
-        refusals,
-    );
-    require(
-        map_view.contains("MLNMapView(frame: .zero, styleJSON: styleJSON)"),
-        "MapLibre must receive the resolved in-memory style",
-        refusals,
-    );
-    require(
-        inputs.text(PROJECT).lines().any(is_resources_path_line),
-        "the Apple target must include the terrain archive as a resource",
-        refusals,
-    );
-    let ignored = inputs.text(GITIGNORE);
-    require(
-        [
-            "clients/apple/Resources/SituationTerrain.mbtiles",
-            "clients/apple/Resources/SituationCoastline.mbtiles",
-        ]
-        .iter()
-        .all(|entry| ignored.split('\n').any(|line| line == *entry)),
-        "map archives must stay build artifacts",
-        refusals,
-    );
-    let fetcher = inputs.text(COASTLINE_FETCHER);
-    require(
-        [
-            "GDAL_NUM_THREADS=1 ogr2ogr -f MBTiles",
-            "shasum -a 256",
-            "CONF=$work/layers.json",
-        ]
-        .iter()
-        .all(|needle| fetcher.contains(needle)),
-        "the coastline builder must verify and pack the source polygons",
-        refusals,
-    );
-}
-
-/// A project line `- path: Resources`, with any surrounding white space.
-fn is_resources_path_line(line: &str) -> bool {
-    line.trim_start()
-        .strip_prefix("- path: Resources")
-        .is_some_and(|rest| rest.trim().is_empty())
-}
-
-/// Project generation builds both archives that the style needs.
-pub(super) fn check_generator(inputs: &Inputs, refusals: &mut Vec<String>) {
-    let generator = inputs.text(GENERATOR);
-    for builder in ["build-situation-terrain.sh", "build-situation-coastline.sh"] {
-        require(
-            generator.contains(builder),
-            &format!("project generation must build {builder}"),
-            refusals,
-        );
-    }
 }

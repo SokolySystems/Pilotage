@@ -45,16 +45,7 @@ collect_swift_files() {
 # before the ceiling watched Swift at all; each is pinned at its
 # recorded count and may only shrink.
 swift_length_ceiling() {
-    # Per-file pins are grandfathered debt: the pinned file may only
-    # shrink, and growth must either split a coherent concern out or
-    # move this pin deliberately in the same change. HostLinkModel's
-    # relay targets, controller loop, and published state are one
-    # main-actor weave — Swift's file-scoped `private` means splitting
-    # it needs a real sub-object design, not an extension-file move.
-    case "$1" in
-        ./clients/apple/App/HostLinkModel.swift) echo 850 ;;
-        *) echo 500 ;;
-    esac
+    echo 500
 }
 
 check_swift_file_lengths() {
@@ -230,24 +221,11 @@ check_safety_palette_aliases() {
     done < <(collect_rs_files)
 }
 
-# The Indicate pin is one fact recorded in two files: every Indicate git
-# dependency in Cargo.toml and the rev the evidence-gate workflow
-# installs the gate binary from must be identical, or the gate silently
-# builds from a different tree than the workspace links.
-check_indicate_pin_coherence() {
-    local manifest_revs workflow_rev count
-    manifest_revs="$(grep -oE 'Indicate\.git", rev = "[0-9a-f]{40}"' Cargo.toml \
-        | grep -oE '[0-9a-f]{40}' | LC_ALL=C sort -u || true)"
-    count="$(printf '%s\n' "$manifest_revs" | grep -c . || true)"
-    if [ "$count" -ne 1 ]; then
-        echo "FORBIDDEN: Cargo.toml pins Indicate at $count distinct revs; the family advances as one" >&2
-        status=1
-        return
-    fi
-    workflow_rev="$(grep -oE -- '--rev [0-9a-f]{40}' .github/workflows/evidence-gate.yml \
-        | grep -oE '[0-9a-f]{40}' | LC_ALL=C sort -u || true)"
-    if [ "$workflow_rev" != "$manifest_revs" ]; then
-        echo "FORBIDDEN: evidence-gate.yml installs the gate at rev ${workflow_rev:-<none>} but Cargo.toml pins $manifest_revs; advance them together" >&2
+# Pilotage has zero Indicate Cargo dependencies (evidence-gate.yml installs the
+# standalone CLI separately). Forbid any Indicate crate from re-entering Cargo.
+check_no_indicate_cargo_deps() {
+    if grep -nE '(^|\b)indicate-' Cargo.toml Cargo.lock >/dev/null 2>&1; then
+        echo "FORBIDDEN: Cargo.toml or Cargo.lock contains an indicate-* dependency" >&2
         status=1
     fi
 }
@@ -260,7 +238,7 @@ case "${1:-}" in
         check_function_length
         check_calibration_id_uniqueness
         check_safety_palette_aliases
-        check_indicate_pin_coherence
+        check_no_indicate_cargo_deps
         ;;
     --forbidden-filenames-only)
         check_forbidden_filenames

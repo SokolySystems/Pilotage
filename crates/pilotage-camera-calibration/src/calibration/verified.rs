@@ -10,7 +10,7 @@
 //! reconstructs its own calibration reference from [`Self::calibration_id`] and
 //! [`Self::content_hash`], so this crate does not depend on the projector.
 
-use indicate_frames::Quat;
+use crate::frames::Quat;
 use pilotage_calibration_id::CalibrationId;
 
 /// The resolved geometry of a verified calibration: its identity and content

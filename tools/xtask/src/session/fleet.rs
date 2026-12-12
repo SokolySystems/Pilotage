@@ -2,10 +2,10 @@
 //! each with its own simulator, host, and viewer, launched in order,
 //! supervised together, and torn down together.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use super::preflight::{build_host, prepare_web_assets};
-use super::stages::{self, MANIFEST_NAME};
+use super::preflight::build_host;
+use super::stages;
 use super::supervise::{Watched, check_once};
 use super::{
     SUPERVISE_INTERVAL, prepared_log_dir, repo_root, spawn_cancel_listener, start_stages, teardown,
@@ -17,7 +17,6 @@ use crate::conflicts::{Claim, refuse_conflicts, session_claims};
 use crate::error::XtaskError;
 use crate::output::print_line;
 use crate::process::ManagedChild;
-use crate::readiness::{session_manifest, viewer_url};
 use crate::site::{Ground, Site};
 
 /// The fleet's working directory, relative to the repository root. Each
@@ -145,14 +144,6 @@ pub async fn run_fleet(args: &FleetArgs) -> Result<(), XtaskError> {
     print_line(&format!("launching a fleet of {} vehicles", slots.len()));
     print_line("building session host (release)...");
     build_host(&repo_root)?;
-    prepare_web_assets(&repo_root)?;
-    // After the viewer's runtime is built: a private web root links the
-    // viewer tree's entries as they are now. The first vehicle owns
-    // `clients/web/session.json`, so a viewer opened the single-session
-    // way still finds a live session.
-    for slot in slots.iter_mut().skip(1) {
-        slot.ctx.web_root = stages::private_web_root(&repo_root, &slot.ctx.log_dir)?;
-    }
     let grounds: Vec<Ground> = slots.iter().map(|slot| slot.backend.ground()).collect();
     print_line(&format!("fleet site: {}", describe_site(&args.site)));
     for (slot, point) in slots.iter_mut().zip(spawn_points(&args.site, &grounds)?) {
@@ -172,11 +163,6 @@ pub async fn run_fleet(args: &FleetArgs) -> Result<(), XtaskError> {
     }
     let manifest_path = repo_root.join(FLEET_DIR).join(FLEET_MANIFEST);
     write_fleet_manifest(&manifest_path, &running);
-    if args.open {
-        for session in &running {
-            super::open_in_browser(&session_url(session));
-        }
-    }
     print_line("press ctrl-c to stop the fleet");
 
     let outcome = supervise_all(&mut running, &mut cancel).await;
@@ -201,7 +187,6 @@ fn resolve_slots(args: &FleetArgs, repo_root: &Path) -> Result<Vec<Slot>, XtaskE
             viewer_port: args.viewer_port.saturating_add(offset),
             profile: args.profile,
             log_dir: repo_root.join(FLEET_DIR).join(&name),
-            web_root: stages::viewer_source(repo_root),
             lan: false,
             join_token_file: None,
             instance: args.instance_base.saturating_add(offset),
@@ -228,11 +213,6 @@ fn plan_slot(slot: &mut Slot, point: &Placement) -> Result<(), XtaskError> {
         slot.name, point.latitude_deg, point.longitude_deg, point.elevation_m, point.heading_deg
     ));
     planned.push(stages::host_stage(&slot.ctx, slot.backend.as_ref())?);
-    let xtask = std::env::current_exe().map_err(|source| XtaskError::Io {
-        context: "locating the xtask executable for the viewer stage",
-        source,
-    })?;
-    planned.push(stages::viewer_stage(&slot.ctx, &xtask)?);
     slot.stages = planned;
     Ok(())
 }
@@ -257,16 +237,6 @@ async fn launch_slot(
     if let Err(error) = verify_listening_port(slot.ctx.host_port, port) {
         teardown(&mut children);
         return Err(error);
-    }
-    let manifest = slot.ctx.web_root.join(MANIFEST_NAME);
-    if let Err(error) = std::fs::write(
-        &manifest,
-        session_manifest(LOOPBACK, None, port, &certificate),
-    ) {
-        print_line(&format!(
-            "warning: could not write {}: {error}",
-            manifest.display()
-        ));
     }
     // The reset finds a vehicle's supervisor by its instance; this fleet
     // is that supervisor.
@@ -305,12 +275,7 @@ fn describe_site(site: &Site) -> String {
 }
 
 fn session_url(session: &Running) -> String {
-    viewer_url(
-        LOOPBACK,
-        session.slot.ctx.viewer_port,
-        session.port,
-        &session.certificate,
-    )
+    format!("https://{LOOPBACK}:{}/pilotage", session.port)
 }
 
 /// The fleet manifest for the running sessions, as JSON.
@@ -385,7 +350,6 @@ async fn supervise_all(
 fn stop_all(running: &mut Vec<Running>) {
     while let Some(mut session) = running.pop() {
         print_line(&format!("stopping vehicle {}...", session.slot.name));
-        std::fs::remove_file(manifest_of(&session.slot.ctx)).ok();
         std::fs::remove_file(super::supervisor_marker(
             &session.slot.ctx.repo_root,
             session.slot.ctx.instance,
@@ -393,10 +357,6 @@ fn stop_all(running: &mut Vec<Running>) {
         .ok();
         teardown(&mut session.children);
     }
-}
-
-fn manifest_of(ctx: &SessionContext) -> PathBuf {
-    ctx.web_root.join(MANIFEST_NAME)
 }
 
 #[cfg(test)]

@@ -476,12 +476,12 @@ attr outcome pass
 node RESULT-CTRL-FIXTURE verification-result
 title browser-encoded wire fixture suite — recorded pass
 attr command cargo test -p pilotage-session --test typed_wire_e2e
-attr config-digest 4e5eabe3c1a1195cb38edebb4f905b74128a1f4a
-attr tool-version rustc 1.99.0 (b940084d7 2026-09-28)
-attr source-digest git-blob:a30ead1db3c46f70944566f5ac8509e8222e5c44
+attr config-digest 6dd314dd469b11a5301f47cdb5464f0f27a69435
+attr tool-version rustc 1.100.0 (0ef1bc386 2026-11-09)
+attr source-digest git-blob:802796282be773015bf8bd907fb6f3cd51b7b880
 attr artifact docs/control/evidence-artifacts/ctrl01/browser-fixture.run.txt
-attr output-digest sha256:0b19ae8ba02ac744af8ddbd9f0aeaa4c4fe896b6a0e5c041c68c3f0f0187fdb5
-attr run-id local:4e5eabe3c1a1195cb38edebb4f905b74128a1f4a
+attr output-digest sha256:7d756ee89cb0c7451f5539e2bb5802ed375a2acb19ad502c3d2fdea91506c5d4
+attr run-id local:6dd314dd469b11a5301f47cdb5464f0f27a69435
 attr outcome pass
 
 node RESULT-CTRL-LIFECYCLE-PROFILE verification-result
@@ -572,6 +572,12 @@ title committed baseline for the engine actor's dedup suite in the host core
 attr scm git
 attr commit e60465b2eefdd453cfb7963a99bfcb71ce43cbaf
 attr tree 883edca9e71dfcc2e345a81e67a422230e0a921e
+
+node CFG-CTRL-HEADLESS configuration-item
+title committed baseline for the typed wire fixture suite after fixture relocation
+attr scm git
+attr commit 6dd314dd469b11a5301f47cdb5464f0f27a69435
+attr tree 08b85dde54f0a7ee6af289b53978970f3095d3f7
 
 node TOOL-CTRL-CARGO tool
 title cargo test on Rust stable — not DO-330 tool-qualified
@@ -784,7 +790,7 @@ edge RESULT-CTRL-FIXTURE result-of CASE-CTRL-BROWSER-FRAME
 edge RESULT-CTRL-FIXTURE result-of CASE-CTRL-BROWSER-COMMAND
 edge RESULT-CTRL-FIXTURE covers CTRL-BIND-001
 edge RESULT-CTRL-FIXTURE covers CTRL-CHAN-002
-edge RESULT-CTRL-FIXTURE justified-by CFG-CTRL-START-CONDITIONS
+edge RESULT-CTRL-FIXTURE justified-by CFG-CTRL-HEADLESS
 edge RESULT-CTRL-FIXTURE justified-by TOOL-CTRL-CARGO
 
 edge RESULT-CTRL-LIFECYCLE-PROFILE result-of CASE-CTRL-LIFE-PHYSICAL

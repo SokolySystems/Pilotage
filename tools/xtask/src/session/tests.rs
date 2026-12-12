@@ -9,10 +9,7 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::time::Duration;
 
-use super::preflight::{WEB_RUNTIME_ARTIFACTS, prepare_web_assets};
-use super::{
-    claim_supervisor, resolve_manifest, start_stages, verify_listening_port, viewer_stage,
-};
+use super::{claim_supervisor, resolve_manifest, start_stages, verify_listening_port};
 
 mod lifecycle;
 mod plumbing;
@@ -54,14 +51,12 @@ fn test_context() -> SessionContext {
         log_dir: std::env::temp_dir(),
         lan: false,
         join_token_file: None,
-        web_root: std::env::temp_dir(),
         instance: 0,
         ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
     }
 }
 use super::supervise::supervise;
 use crate::backend::{SessionContext, Stage};
-use crate::cli::Profile;
 use crate::error::XtaskError;
 use crate::process::{ManagedChild, ProcessSpec};
 use crate::readiness::Readiness;

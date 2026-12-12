@@ -24,7 +24,7 @@ use pilotage_session::{
 };
 use pilotage_timing::{MonoTimestamp, StalenessPolicy};
 
-const FIXTURE: &str = include_str!("../../../clients/web-control/typed-frame-fixture.json");
+const FIXTURE: &str = include_str!("fixtures/typed-frame-fixture.json");
 
 fn fixture_bytes(field: &str) -> Vec<u8> {
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("fixture parses");

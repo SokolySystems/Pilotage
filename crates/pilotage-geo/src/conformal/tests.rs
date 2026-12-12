@@ -14,7 +14,7 @@ mod kinematics;
 mod projection;
 mod verdict;
 
-use indicate_frames::{ClockDomain, Quat, Tagged, TimeScale, Timestamp};
+use pilotage_camera_calibration::frames::{ClockDomain, Quat, Tagged, TimeScale, Timestamp};
 
 use pilotage_camera_calibration::{
     SIM_FPV_CALIBRATION_HASH, SIM_FPV_CALIBRATION_ID, VerifiedCameraModel, sim_fpv_calibration,
@@ -94,8 +94,12 @@ fn sample(att: Quat, vel: [f64; 3], rate: [f32; 3], nanos: u64, snap_id: u64) ->
     KinematicSample {
         attitude: StatedAttitude {
             attitude: att,
-            body_frame: crate::fixtures::frame(indicate_frames::FrameKind::Body),
-            navigation_frame: crate::fixtures::frame(indicate_frames::FrameKind::Ned),
+            body_frame: crate::fixtures::frame(
+                pilotage_camera_calibration::frames::FrameKind::Body,
+            ),
+            navigation_frame: crate::fixtures::frame(
+                pilotage_camera_calibration::frames::FrameKind::Ned,
+            ),
             stamp: s,
             quality: AttitudeQuality { angular_mrad: 2 },
         },
@@ -108,13 +112,13 @@ fn sample(att: Quat, vel: [f64; 3], rate: [f32; 3], nanos: u64, snap_id: u64) ->
             },
         },
         velocity: Tagged {
-            frame: crate::fixtures::frame(indicate_frames::FrameKind::Ned),
+            frame: crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Ned),
             at: timestamp(nanos),
             meta: s,
             value: vel,
         },
         body_rate: Tagged {
-            frame: crate::fixtures::frame(indicate_frames::FrameKind::Body),
+            frame: crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Body),
             at: timestamp(nanos),
             meta: s,
             value: rate,

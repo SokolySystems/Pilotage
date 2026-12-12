@@ -43,20 +43,6 @@ fn a_datum_the_proto_does_not_name_is_refused() {
 }
 
 #[test]
-fn a_browser_that_accepts_an_unknown_code_is_refused() {
-    refused(
-        "a browser that accepts a datum code the crate cannot produce",
-        |s| {
-            replace(
-                &mut s.decoder,
-                "horizontalDatum > 3",
-                "horizontalDatum > 99",
-            )
-        },
-    );
-}
-
-#[test]
 fn a_cast_datum_is_refused() {
     refused("a datum cast onto the wire instead of converted", |s| {
         replace(
@@ -68,38 +54,14 @@ fn a_cast_datum_is_refused() {
 }
 
 #[test]
-fn a_commented_out_ci_test_is_refused() {
-    refused("a CI workflow whose geodetic test is commented out", |s| {
+fn a_commented_out_ci_guards_step_is_refused() {
+    refused("a CI workflow whose guards step is commented out", |s| {
         replace(
             &mut s.ci,
-            "run: node clients/web/geodetic-fix.test.mjs",
-            "# run: node clients/web/geodetic-fix.test.mjs",
+            "run: cargo run -p xtask --quiet -- guards",
+            "# run: cargo run -p xtask --quiet -- guards",
         )
     });
-}
-
-#[test]
-fn a_client_decoder_that_drops_the_fix_is_refused() {
-    refused(
-        "a client decoder that does not surface the estimator's fix",
-        |s| {
-            replace(
-                &mut s.wasm_decoder,
-                "        geodetic,\n        geodetic_stamp,\n",
-                "",
-            )
-        },
-    );
-    refused(
-        "a client decoder that wraps an unnormalized longitude",
-        |s| {
-            replace(
-                &mut s.wasm_decoder,
-                "fix.longitude_deg < 180.0",
-                "fix.longitude_deg < 1e9",
-            )
-        },
-    );
 }
 
 #[test]

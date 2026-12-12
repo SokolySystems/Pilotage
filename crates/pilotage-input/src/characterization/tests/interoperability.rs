@@ -10,8 +10,7 @@ use crate::{
 
 const APPLE_CAPTURE_BYTES: &[u8] =
     include_bytes!("../../../../../tools/hid-probe/fixtures/apple-capture.json");
-const WEB_GOLDEN_BYTES: &[u8] =
-    include_bytes!("../../../../../clients/web-control/golden-vectors.json");
+const WEB_GOLDEN_BYTES: &[u8] = include_bytes!("../../../tests/fixtures/golden-vectors.json");
 
 #[test]
 fn apple_fixture_and_browser_evidence_produce_one_equivalent_mapping() {

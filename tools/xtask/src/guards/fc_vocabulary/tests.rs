@@ -42,24 +42,13 @@ fn a_planted_constant_in_a_client_tree_fails_the_scan() {
     let planted = root.join("crates/pilotage-control/src/deep/telegraph.rs");
     std::fs::create_dir_all(planted.parent().expect("parent")).expect("create nested");
     std::fs::write(&planted, "fn f() {}\nconst MAV_RESULT_DENIED: u32 = 2;\n").expect("plant");
-    std::fs::write(
-        root.join("clients/web/wire.js"),
-        "// last_command_result is MAV_RESULT\n",
-    )
-    .expect("plant js");
 
     let findings = scan(&root).expect("scan");
     let hits: Vec<_> = findings
         .iter()
         .map(|finding| (finding.path.file_name().map(|n| n.to_owned()), finding.line))
         .collect();
-    assert_eq!(
-        hits,
-        vec![
-            (Some("wire.js".into()), 1),
-            (Some("telegraph.rs".into()), 2),
-        ]
-    );
+    assert_eq!(hits, vec![(Some("telegraph.rs".into()), 2)]);
     std::fs::remove_dir_all(&root).ok();
 }
 

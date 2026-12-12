@@ -11,7 +11,7 @@
 //! coverage, renderer) are producer-stated ([`ExternalHealth`]). An untrusted
 //! reading can never produce an [`SvsAvailability::Available`] scene.
 
-use indicate_frames::Timestamp;
+use pilotage_camera_calibration::frames::Timestamp;
 
 use crate::identity::{IntegrityLevel, PositionQuality, StatedAttitude, StatedPosition};
 
@@ -281,7 +281,7 @@ pub fn derive_inputs(
             health_from_integrity(position.stamp.integrity),
             health_from_position_quality(position.quality, profile),
         ),
-        attitude: if indicate_frames::ned_attitude(
+        attitude: if pilotage_camera_calibration::frames::ned_attitude(
             &attitude.as_attitude(),
             attitude.body_frame,
             attitude.navigation_frame,

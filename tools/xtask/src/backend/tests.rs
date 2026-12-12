@@ -80,7 +80,6 @@ fn the_assembled_host_environment_carries_the_vehicles_law() {
         .to_path_buf();
     let ctx_for = |profile| SessionContext {
         profile,
-        web_root: std::env::temp_dir(),
         ..SessionContext::for_test(repo_root.clone())
     };
 
@@ -170,7 +169,6 @@ fn no_backend_writes_the_control_feel_variable_itself() {
                 log_dir: repo_root.join("target/xtask-sim"),
                 lan: false,
                 join_token_file: None,
-                web_root: std::env::temp_dir(),
                 instance: 0,
                 ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
             };
@@ -208,7 +206,6 @@ fn a_physical_session_is_handed_no_control_feel_law() {
             log_dir: repo_root.join("target/xtask-sim"),
             lan: false,
             join_token_file: None,
-            web_root: std::env::temp_dir(),
             instance: 0,
             ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
         };
@@ -246,7 +243,6 @@ fn an_operators_own_control_feel_law_is_not_replaced() {
         log_dir: repo_root.join("target/xtask-sim"),
         lan: false,
         join_token_file: None,
-        web_root: std::env::temp_dir(),
         instance: 0,
         ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
     };

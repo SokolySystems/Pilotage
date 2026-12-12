@@ -120,7 +120,7 @@ fn availability_reason_wire_codes_round_trip_and_reject_unknown() {
 
 // ---- derivation from validated inputs --------------------------------------
 
-use indicate_frames::{ClockDomain, Quat, TimeScale, Timestamp};
+use pilotage_camera_calibration::frames::{ClockDomain, Quat, TimeScale, Timestamp};
 
 use super::{
     AvailabilityProfile, AvailabilityProfileId, ExternalHealth, derive_inputs,
@@ -214,8 +214,10 @@ fn position(integrity: IntegrityLevel, nanos: u64) -> StatedPosition {
 fn attitude(integrity: IntegrityLevel, nanos: u64) -> StatedAttitude {
     StatedAttitude {
         attitude: Quat::IDENTITY,
-        body_frame: crate::fixtures::frame(indicate_frames::FrameKind::Body),
-        navigation_frame: crate::fixtures::frame(indicate_frames::FrameKind::Ned),
+        body_frame: crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Body),
+        navigation_frame: crate::fixtures::frame(
+            pilotage_camera_calibration::frames::FrameKind::Ned,
+        ),
         stamp: stamp(integrity, nanos),
         quality: AttitudeQuality { angular_mrad: 5 },
     }
