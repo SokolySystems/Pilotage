@@ -1,8 +1,8 @@
 //! Live flight of a Betaflight SITL quad through the public adapter API.
 //!
 //! Ignored by default. It needs `betaflight_SITL.elf` provisioned with
-//! `sim/betaflight/sitl.cli` and `pilotage-multirotor-fdm` closing its
-//! loop (as `cargo xtask sim betaflight-sitl` launches them), then:
+//! `sim/betaflight/sitl.cli` and a Betaflight SITL FDM plant (e.g. via
+//! `SokolySystems/Simulate`), then:
 //!
 //! ```text
 //! PILOTAGE_BETAFLIGHT_SITL=1 cargo test -p pilotage-adapter-betaflight \
@@ -223,7 +223,7 @@ fn heading_change(from: f64, to: f64) -> f64 {
 }
 
 #[test]
-#[ignore = "needs Betaflight SITL and pilotage-multirotor-fdm; set PILOTAGE_BETAFLIGHT_SITL=1"]
+#[ignore = "needs Betaflight SITL and FDM plant; set PILOTAGE_BETAFLIGHT_SITL=1"]
 fn a_betaflight_quad_flies_assisted_and_direct() {
     if std::env::var("PILOTAGE_BETAFLIGHT_SITL").as_deref() != Ok("1") {
         return;

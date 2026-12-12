@@ -12,13 +12,8 @@ use crate::readiness::Readiness;
 
 mod ardupilot_sitl;
 pub(crate) mod aviate_gz;
-mod aviate_xplane;
-mod betaflight_sitl;
 pub(crate) mod gz;
 pub(crate) mod px4_gz;
-mod px4_xplane;
-mod xplane_handshake;
-mod xplane_simulator;
 
 /// Everything a backend may need to plan its stages.
 #[derive(Debug)]
@@ -72,7 +67,7 @@ impl SessionContext {
     }
 }
 
-pub use pilotage_world::Placement;
+pub use crate::site::Placement;
 
 /// One plannable launch step: a process and the signal proving it is up.
 #[derive(Debug)]
@@ -333,24 +328,9 @@ pub(crate) const BACKENDS: &[BackendEntry] = &[
         make: || Box::new(px4_gz::Px4Gz::default()),
     },
     BackendEntry {
-        name: "px4-xplane",
-        alias: None,
-        make: || Box::new(px4_xplane::Px4XPlane),
-    },
-    BackendEntry {
-        name: "aviate-xplane",
-        alias: None,
-        make: || Box::new(aviate_xplane::AviateXPlane),
-    },
-    BackendEntry {
         name: "ardupilot-sitl",
         alias: Some("ardupilot"),
         make: || Box::new(ardupilot_sitl::ArduPilotSitl),
-    },
-    BackendEntry {
-        name: "betaflight-sitl",
-        alias: Some("betaflight"),
-        make: || Box::new(betaflight_sitl::BetaflightSitl),
     },
 ];
 
@@ -367,30 +347,6 @@ fn aviate_dir(repo_root: &std::path::Path) -> PathBuf {
     std::env::var_os("AVIATE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| repo_root.join("../Aviate"))
-}
-
-/// The Alia X-Plane simulator-model preset inside the Aviate checkout —
-/// the one document every handshake producer must agree on.
-fn alia_xplane_preset(repo_root: &std::path::Path) -> PathBuf {
-    aviate_dir(repo_root).join("presets/alia250-xplane.toml")
-}
-
-/// Produces the Alia X-Plane runtime handshake without launching a
-/// session, for harnesses that run the flight controller themselves.
-/// Blocks until the trial plugin inside X-Plane states its own identity,
-/// exactly as a session launch does — the run is bound to the simulator
-/// that is actually running, not to one a caller claimed was.
-///
-/// # Errors
-///
-/// Returns a typed [`XtaskError`] when X-Plane is not reachable, the
-/// plugins do not verify, or the handshake cannot be written.
-pub(crate) fn produce_xplane_handshake_blocking(
-    repo_root: &std::path::Path,
-    out_dir: &std::path::Path,
-) -> Result<PathBuf, XtaskError> {
-    let root = xplane_simulator::xplane_root()?;
-    xplane_handshake::produce_blocking(&root, &alia_xplane_preset(repo_root), out_dir)
 }
 
 /// Resolves `--fc <backend>[:<model>]` to a backend, fail-closed on

@@ -17,10 +17,13 @@ aerocontext-core = { workspace = true }
 aerocontext-planning = { workspace = true }
 aerocontext-navdata = { workspace = true }
 chrono = { workspace = true }
+flightbag-airports = { workspace = true }
+flightbag-core = { workspace = true }
 pilotage-mission-core = { path = "../pilotage-mission-core" }
 pilotage-geo = { workspace = true }
 pilotage-protocol = { workspace = true }
-pilotage-world = { workspace = true }
 prost = { workspace = true }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
+world-core = { workspace = true }
+world-geomag = { workspace = true }

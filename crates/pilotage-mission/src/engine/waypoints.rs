@@ -9,7 +9,8 @@ use navigate_contract::{
 use navigate_route::ExecutionConfig;
 use pilotage_mission_core::NavigationDataIdentity;
 use pilotage_protocol::VehicleClass;
-use pilotage_world::MagneticEpoch;
+
+use crate::world_env::{MagneticEpoch, magnetic_field_at};
 
 use super::{MissionEngine, document};
 use crate::config::MissionConfig;
@@ -256,7 +257,7 @@ fn resolve_course(
             let Some(epoch) = epoch else {
                 return Ok((course_rad, CourseReference::Magnetic));
             };
-            let field = pilotage_world::magnetic_field_at(
+            let field = magnetic_field_at(
                 planned.latitude_deg,
                 planned.longitude_deg,
                 altitude_m,

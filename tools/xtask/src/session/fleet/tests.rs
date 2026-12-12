@@ -30,9 +30,14 @@ fn fleet(vehicles: &[&str]) -> FleetArgs {
 /// Metres between two points on a sphere, flat at the default site's
 /// latitude: within half a metre over a layout.
 fn distance_m(a: &crate::backend::Placement, b: &crate::backend::Placement) -> f64 {
-    let plane = pilotage_world::local_plane(a.latitude_deg, a.longitude_deg, 0.0).expect("placed");
+    let plane = world_core::LocalTangentPlane::new(world_core::GeodeticPosition::wgs84(
+        a.latitude_deg,
+        a.longitude_deg,
+        0.0,
+    ))
+    .expect("placed");
     let offset = plane
-        .to_ned(pilotage_world::world_position(
+        .to_ned(world_core::GeodeticPosition::wgs84(
             b.latitude_deg,
             b.longitude_deg,
             0.0,
@@ -51,7 +56,7 @@ fn the_plane_takes_the_threshold_and_the_quads_a_row_beside_the_runway() {
             "px4-gz:x500_gimbal",
             "ardupilot-sitl",
             "px4-gz:rc_cessna",
-            "betaflight-sitl",
+            "aviate-gz",
         ]),
         Path::new("/repo"),
     )

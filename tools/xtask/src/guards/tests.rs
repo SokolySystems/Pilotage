@@ -41,13 +41,11 @@ fn repository_guards_are_discovered() {
     let names: Vec<&str> = pairs.iter().map(|pair| pair.name.as_str()).collect();
     for expected in [
         "adr-supersession",
-        "airspace-view-contract",
         "aviate-supervision-boundary",
         "flight-build",
         "flight-tune-boundaries",
         "flight-tune-journal-storage-boundary",
         "monotonic-counter-arithmetic",
-        "navdata-tile-bundle",
         "structure",
     ] {
         assert!(

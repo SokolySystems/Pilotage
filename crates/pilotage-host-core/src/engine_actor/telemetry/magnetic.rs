@@ -10,9 +10,10 @@ use pilotage_adapter_api::{
     SourceRole, TelemetrySample,
 };
 use pilotage_geo::VerticalDatum;
+use pilotage_mission::{MagneticEpoch, magnetic_field_at};
 use pilotage_protocol::HeadingReference;
-use pilotage_world::{MagneticEpoch, WMM2025};
 use tracing::{info, warn};
+use world_geomag::WMM2025;
 
 /// Turns the magnetic headings of the vehicles that declare them true.
 #[derive(Debug, Clone)]
@@ -71,7 +72,7 @@ impl MagneticCorrection {
             VerticalDatum::Msl | VerticalDatum::Ellipsoid => position.vertical.height_m,
             _ => 0.0,
         };
-        let field = match pilotage_world::magnetic_field_at(
+        let field = match magnetic_field_at(
             position.latitude_deg,
             position.longitude_deg,
             height_m,

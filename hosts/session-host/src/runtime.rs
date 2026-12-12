@@ -16,8 +16,6 @@ pub(crate) mod dji;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod dji_video;
 mod engine_actor;
-#[cfg(feature = "sim")]
-mod gazebo_launch;
 mod media;
 mod mission_lane;
 mod operations;
@@ -25,10 +23,6 @@ mod options;
 mod px4_config;
 mod registry;
 mod shutdown;
-#[cfg(feature = "sim")]
-mod sim_camera;
-#[cfg(feature = "sim")]
-pub(crate) mod sim_multicopter;
 mod stream_tag;
 mod video_lifecycle;
 mod wire_codec;
@@ -36,10 +30,7 @@ mod wire_codec;
 // same actor/principal wiring the runtime uses, without a transport.
 pub use automation::{AutomationStatus, MissionRig, Participant, TelemetryObserver};
 #[cfg(feature = "sim")]
-pub use automation::{
-    SurveyRuns, spawn_reference_mission_rig, spawn_reference_survey_rig, spawn_sim_multicopter_rig,
-    spawn_sim_multicopter_runs,
-};
+pub use automation::{spawn_reference_mission_rig, spawn_reference_survey_rig};
 pub use options::{
     DEFAULT_MISSION_ANCHOR, MissionNavdataSource, MissionOptions, MissionPlanRequest,
     RuntimeOptions, SURVEY_DEFAULT_HEIGHT_M,
@@ -142,15 +133,13 @@ fn build_engine<A: VehicleAdapter>(adapter: &A, options: RuntimeOptions) -> Sess
 /// ephemeral port), prints the `LISTENING` line once the runtime is accepting
 /// connections, and returns a handle for shutdown.
 ///
-/// `adapter` selects the embedded vehicle adapter: [`AdapterKind::Reference`]
-/// (default, 1a behavior, no video) or [`AdapterKind::Gazebo`] (real Gazebo
-/// diff-drive through the sidecar bridge, with an MJPEG video downlink).
+/// `adapter` selects the embedded vehicle adapter (for example
+/// [`AdapterKind::Reference`] or a flight-controller adapter).
 ///
 /// # Errors
 ///
-/// Returns [`HostError`] if the TLS identity cannot be built, the
-/// WebTransport endpoint cannot bind, or the Gazebo sidecar bridge cannot be
-/// spawned and connected.
+/// Returns [`HostError`] if the TLS identity cannot be built or the
+/// WebTransport endpoint cannot bind.
 pub async fn start(port: u16, adapter: AdapterKind) -> Result<RunningHost, HostError> {
     start_with_options(port, adapter, RuntimeOptions::from_env()?).await
 }
@@ -307,8 +296,8 @@ async fn spawn_host_runtime(
 
 /// Runs the accept loop and engine actor until `shutdown_rx` fires, then
 /// tears down every spawned task (engine actor, accept loop, and every
-/// per-connection task) within the shutdown timeout. `media` is `Some` only
-/// for the Gazebo path, wiring each connection into the video downlink.
+/// per-connection task) within the shutdown timeout. `media` is `Some` when
+/// the adapter provides a video downlink.
 #[allow(clippy::too_many_arguments)]
 async fn run_until_shutdown<A>(
     endpoint: Endpoint<wtransport::endpoint::endpoint_side::Server>,

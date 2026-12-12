@@ -19,7 +19,7 @@ cd "${REPO_ROOT}"
 echo "building the flight host (no default features)..."
 cargo build -q --release -p pilotage-session-host --no-default-features
 
-FORBIDDEN='pilotage-adapter-gazebo|pilotage-sim-video|pilotage-adapter-reference|aviate-xil-contract|aviate-xil-shm|pilotage-tuning-feedback|flight-tune'
+FORBIDDEN='pilotage-adapter-reference|aviate-xil-contract|aviate-xil-shm|pilotage-tuning-feedback|flight-tune'
 TREE="$(cargo tree -p pilotage-session-host --no-default-features -e normal)"
 if grep -qE "${FORBIDDEN}" <<<"${TREE}"; then
   echo "check-flight-build: FAILED - simulation-only crate in the flight tree:" >&2

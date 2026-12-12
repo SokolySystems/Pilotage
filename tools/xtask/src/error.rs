@@ -174,15 +174,7 @@ pub enum XtaskError {
         site: &'static str,
         /// Why the world model refused the position.
         #[source]
-        source: pilotage_world::PositionError,
-    },
-    /// The simulator terrain could not be fetched or packed.
-    #[error("{context}: {detail}")]
-    SimTerrain {
-        /// What was being done.
-        context: &'static str,
-        /// What went wrong.
-        detail: String,
+        source: world_core::PositionError,
     },
     /// An I/O operation outside process management failed.
     #[error("I/O failure during {context}: {source}")]
@@ -206,28 +198,5 @@ pub enum XtaskError {
         requested: u16,
         /// The port the host's LISTENING line proved.
         actual: u16,
-    },
-    /// The mission fleet file cannot be read, parsed, or used.
-    #[error("mission fleet file {}: {reason}", path.display())]
-    MissionFile {
-        /// The file.
-        path: PathBuf,
-        /// What is wrong with it.
-        reason: String,
-    },
-    /// The mission fleet file's camera fault cannot be placed.
-    #[error("cannot place the camera fault: {reason}")]
-    MissionFault {
-        /// Why not.
-        reason: String,
-    },
-    /// A mission host failed after the fleet was up.
-    #[error("mission host {lane} stopped: {source}")]
-    MissionHost {
-        /// The host's lane name.
-        lane: String,
-        /// How it stopped.
-        #[source]
-        source: Box<XtaskError>,
     },
 }

@@ -94,20 +94,3 @@ fn a_producer_without_its_gates_is_refused() {
         replace(&mut s.mapper, ".and_then(geodetic_to_wire);", ";")
     });
 }
-
-#[test]
-fn a_broken_sensor_join_is_refused() {
-    refused("a truth sample that drops the paired fix", |s| {
-        s.attachments.as_mut().is_some_and(|text| {
-            replace(text, "sample.geodetic = self.paired_fix(sample.stamp);", "")
-        })
-    });
-    refused(
-        "a sensor topic that names no sensor the model publishes",
-        |s| {
-            s.camera.as_mut().is_some_and(|text| {
-                replace(text, "sensor/navsat_sensor/navsat", "sensor/typo/navsat")
-            })
-        },
-    );
-}

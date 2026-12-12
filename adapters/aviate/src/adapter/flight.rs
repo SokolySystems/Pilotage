@@ -9,8 +9,6 @@ use pilotage_adapter_api::{
 use pilotage_protocol::{ControlAction, ControlIntent, ScopeId, ScopedControlFrame, VehicleId};
 use pilotage_timing::SimTick;
 
-#[cfg(feature = "sim")]
-use super::GIMBAL_SCOPE;
 use super::fixed_wing::{ControlMeasurement, fixed_wing_velocity};
 use super::sources::{ArmReport, fc_state_sample};
 use super::{
@@ -160,10 +158,6 @@ impl AviateAdapter {
 
     /// Assembles this tick's telemetry from every bound source role.
     pub(super) fn collect_telemetry(&mut self) -> TelemetryBatch {
-        // One rendered view: return it to the vehicle's forward camera
-        // when the operator stops aiming the payload.
-        #[cfg(feature = "sim")]
-        self.maintain_camera_view();
         let flight_latched = pilotage_adapter_api::link_loss_latch_engaged(
             &self.link_loss_policy,
             &ScopeId::new(FLIGHT_SCOPE),
@@ -236,28 +230,7 @@ impl AviateAdapter {
 
     /// The video sources this adapter exposes.
     pub(super) fn advertised_video_sources(&self) -> Vec<VideoSource> {
-        if self.camera_bridge.is_none() {
-            return vec![];
-        }
-        vec![
-            VideoSource {
-                id: pilotage_adapter_api::FPV_SOURCE_ID.to_owned(),
-                description: "onboard forward camera".to_owned(),
-            },
-            VideoSource {
-                id: pilotage_adapter_api::CHASE_SOURCE_ID.to_owned(),
-                description: "chase camera".to_owned(),
-            },
-            // The producer renders ONE view, so the payload feed paints
-            // only while the gimbal mode is commanded. It is advertised
-            // regardless so a client can route it the moment it does;
-            // an idle source ages out under the existing video-stall
-            // semantics rather than being hidden and reappearing.
-            VideoSource {
-                id: pilotage_adapter_api::GIMBAL_SOURCE_ID.to_owned(),
-                description: "gimbal payload view".to_owned(),
-            },
-        ]
+        Vec::new()
     }
 
     /// Records and enacts one scope's link-loss policy.
@@ -280,10 +253,6 @@ impl AviateAdapter {
             None => {
                 self.link_loss_policy.remove(scope);
             }
-        }
-        #[cfg(feature = "sim")]
-        if scope.as_str() == GIMBAL_SCOPE {
-            return self.enact_gimbal_link_loss(policy.is_some());
         }
         // Only the MOTION scopes actuate flight: a gimbal-scope link-loss
         // must NOT touch the FC or the motion hold context, so the

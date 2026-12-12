@@ -20,9 +20,6 @@ impl Px4Adapter {
             fixed_wing: None,
             gimbal: None,
             camera_control: None,
-            frames: None,
-            _camera_bridge: None,
-            _frame_forwarder: None,
             arm: pilotage_mavlink::sampling::ArmTracker::default(),
             arm_incarnation: pilotage_adapter_api::SourceIncarnation::new([0; 16]),
             gimbal_stamp: pilotage_mavlink::gimbal_endpoint::GimbalStamp::new(

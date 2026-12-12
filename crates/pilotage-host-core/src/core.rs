@@ -140,7 +140,7 @@ impl HostCore {
         plan: WaypointPlan,
     ) -> Result<WaypointPlanRecord, HostCoreError> {
         let mut config = self.config.mission.clone();
-        config.magnetic_epoch = Some(pilotage_world::MagneticEpoch::from_unix_seconds(
+        config.magnetic_epoch = Some(pilotage_mission::MagneticEpoch::from_unix_seconds(
             self.config.magnetic_epoch_unix_s,
         ));
         let (_, record) =

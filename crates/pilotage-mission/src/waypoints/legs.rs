@@ -80,7 +80,7 @@ pub enum PlannedCourseReference {
     /// True north.
     True,
     /// Magnetic north (`P4`), converted to true north using WMM2025 at the
-    /// mission's configured [`pilotage_world::MagneticEpoch`]. Without a
+    /// mission's configured [`crate::MagneticEpoch`]. Without a
     /// configured epoch, activation refuses the magnetic course by name.
     Magnetic,
 }

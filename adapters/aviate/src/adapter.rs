@@ -23,14 +23,10 @@ use crate::error::AviateAdapterError;
 use crate::uplink::FlightUplink;
 
 mod advertisement;
-#[cfg(feature = "sim")]
-mod camera;
 mod profile;
 mod sim_attachments;
 pub use profile::{AviateProfile, AviateTruth};
-#[cfg(all(feature = "net", not(feature = "sim")))]
-use sim_attachments::no_camera;
-use sim_attachments::{CameraBridge, Pointing, TruthOracle};
+use sim_attachments::TruthOracle;
 
 mod control;
 mod control_feel;
@@ -38,8 +34,6 @@ mod embedded;
 mod fixed_wing;
 mod flight;
 pub use fixed_wing::AviateAirframe;
-#[cfg(feature = "sim")]
-mod pointing;
 mod sampling;
 #[cfg(feature = "sim")]
 mod shm_sampling;
@@ -58,16 +52,6 @@ pub const FLIGHT_SCOPE: &str = pilotage_protocol::MOTION_SCOPE;
 /// OWN lease and authority generation — never a reinterpretation of the
 /// velocity scope's numbers.
 pub const DIRECT_SCOPE: &str = pilotage_protocol::DIRECT_SCOPE;
-/// The gimbal pointing scope (GIM-01, ADR-0006 vocabulary): pitch/yaw
-/// line-of-sight rate demands, leased and fenced independently of flight.
-/// Here the payload is a producer-rendered view, not a servo gimbal — the
-/// adapter integrates the commanded rate into the pointing angle the
-/// producer consumes.
-#[cfg(feature = "sim")]
-pub const GIMBAL_SCOPE: &str = "vehicle.gimbal";
-/// Gimbal-scope button whose press recenters the payload view.
-#[cfg(feature = "sim")]
-pub const GIMBAL_NEUTRAL_BUTTON: u16 = 0;
 /// Canonical `roll` axis (0): lateral velocity, + = right.
 pub const ROLL_AXIS: u16 = 0;
 /// Canonical `pitch` axis (1): forward velocity, + = forward.
@@ -109,28 +93,6 @@ pub struct AviateAdapter {
     uplink: Option<FlightUplink>,
     control_feel_profiles: Option<control_feel::ControlFeelProfiles>,
     control_feel_changed: bool,
-    // Pilotage's Gazebo sidecar bridges the flight world's camera topics;
-    // the adapter remains usable without video when the sidecar cannot spawn.
-    #[cfg(feature = "net")]
-    frames: Option<tokio::sync::mpsc::Receiver<pilotage_adapter_api::RawVideoFrame>>,
-    // The producer link. Held (not underscore-parked) because the gimbal
-    // scope enacts through it: pointing and zoom are commands to the
-    // producer that renders the payload view.
-    camera_bridge: Option<CameraBridge>,
-    // How many consecutive truth samples have been published with no fix
-    // joined to them. A sensor that never speaks, a topic nobody
-    // publishes, and two clocks that do not share an origin all look the
-    // same from here: no position, forever, in silence. The count is what
-    // turns that silence into one report.
-    #[cfg_attr(not(feature = "sim"), allow(dead_code))]
-    navsat_join_failures: u64,
-    // The commanded pointing of the payload view, integrated from the
-    // scope's rate demands. `None` when no producer accepts commands,
-    // and structurally uninhabited in a flight build.
-    #[cfg_attr(not(feature = "sim"), allow(dead_code))]
-    pointing: Option<Pointing>,
-    #[cfg(feature = "net")]
-    _frame_forwarder: Option<tokio::task::JoinHandle<()>>,
     // Latest FC arm report from uplink heartbeats, with its receive
     // metadata; `None` until the FC has reported at least once.
     arm: Option<ArmReport>,
@@ -142,11 +104,6 @@ pub struct AviateAdapter {
     // Zero point of the host-monotonic acquisition clock.
     started_at: web_time::Instant,
     last_reset: Option<web_time::Instant>,
-    /// Whether the last payload-view publish failed, so a dead
-    /// producer link logs one transition line instead of storming the
-    /// telemetry tick.
-    #[cfg(feature = "sim")]
-    view_publish_failed: bool,
     // Per-scope link-loss latch (ADR-0008): a gimbal-scope policy must not
     // suppress or neutralize motion, so the latch is keyed by scope.
     link_loss_policy: BTreeMap<ScopeId, LinkLossPolicy>,
@@ -286,15 +243,6 @@ impl AviateAdapter {
         Ok(true)
     }
 
-    /// Takes the raw-frame receiver for the host media task, if cameras
-    /// are up and it has not been taken.
-    #[cfg(feature = "net")]
-    pub fn subscribe_frames(
-        &mut self,
-    ) -> Option<tokio::sync::mpsc::Receiver<pilotage_adapter_api::RawVideoFrame>> {
-        self.frames.take()
-    }
-
     /// Wires an adapter around a caller-supplied state cache, for tests.
     #[cfg(test)]
     pub(crate) fn from_state(vehicle: VehicleId, state: Arc<Mutex<LinkState>>) -> Self {
@@ -310,20 +258,11 @@ impl AviateAdapter {
             uplink: None,
             control_feel_profiles: None,
             control_feel_changed: false,
-            #[cfg(feature = "net")]
-            frames: None,
-            camera_bridge: None,
-            navsat_join_failures: 0,
-            pointing: None,
-            #[cfg(feature = "net")]
-            _frame_forwarder: None,
             arm: None,
             arm_incarnation: SourceIncarnation::new([0; 16]),
             clock: crate::clock::AdapterClock::System,
             started_at: web_time::Instant::now(),
             last_reset: None,
-            #[cfg(feature = "sim")]
-            view_publish_failed: false,
             reset_latch: None,
             fixed_wing: fixed_wing::FixedWingSettings::default(),
             reset_spawns: 0,
@@ -423,13 +362,6 @@ impl VehicleAdapter for AviateAdapter {
         // never suppresses motion and the reverse.
         if self.link_loss_policy.contains_key(&frame.scope) {
             return rejected_control(tick, RejectReason::LinkLossEngaged);
-        }
-        #[cfg(feature = "sim")]
-        if frame.scope.as_str() == GIMBAL_SCOPE {
-            // Pointing sits outside the flight gate chain: aiming a
-            // payload view is not a flight demand and must not wait on
-            // an estimate or an uplink.
-            return self.apply_gimbal(frame, tick);
         }
         self.apply_flight(frame, tick)
     }

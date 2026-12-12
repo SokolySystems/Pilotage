@@ -23,6 +23,9 @@ fn named_and_stated_sites_parse() {
         ),
         ("custom", 46.5, 7.25, 1_200.0, 270.0)
     );
+    let kewr = super::parse("airport:KEWR").expect("Flightbag resolves KEWR");
+    assert_eq!(kewr.name, "flightbag");
+    assert!((kewr.latitude_deg - 40.69).abs() < 0.1);
 }
 
 #[test]

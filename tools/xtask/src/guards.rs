@@ -16,7 +16,6 @@ mod embedded_clock;
 mod geodetic_datum;
 mod pipefail_pipelines;
 mod production_lints;
-mod terrain_base_layer;
 mod vehicle_writes;
 mod wasm_portable;
 
@@ -72,7 +71,6 @@ fn run_rust_guards(repo_root: &Path, failed: &mut Vec<String>) {
     run_fc_vocabulary(repo_root, failed);
     run_pipefail_pipelines(repo_root, failed);
     run_production_lints(repo_root, failed);
-    run_terrain_base_layer(repo_root, failed);
     run_vehicle_writes(repo_root, failed);
     run_wasm_portable(repo_root, failed);
     run_embedded_clock(repo_root, failed);
@@ -130,20 +128,6 @@ fn run_wasm_portable(repo_root: &Path, failed: &mut Vec<String>) {
             print_line(&format!("guard {name}: FAILED: {error}"));
             failed.push(name.to_owned());
         }
-    }
-}
-
-fn run_terrain_base_layer(repo_root: &Path, failed: &mut Vec<String>) {
-    let name = terrain_base_layer::NAME;
-    let refusals = terrain_base_layer::check(repo_root);
-    if refusals.is_empty() {
-        print_line(&format!("guard {name}: ok"));
-    } else {
-        for refusal in &refusals {
-            print_line(refusal);
-        }
-        print_line(&format!("guard {name}: FAILED at the check"));
-        failed.push(name.to_owned());
     }
 }
 

@@ -9,8 +9,6 @@ pub enum AdapterKind {
     /// The deterministic headless reference adapter (default; 1a behavior).
     #[default]
     Reference,
-    /// The real Gazebo diff-drive adapter driven through the sidecar bridge.
-    Gazebo,
     /// The telemetry-only Aviate flight-controller adapter over MAVLink
     /// (ADR-0018).
     Aviate,
@@ -28,9 +26,6 @@ pub enum AdapterKind {
     /// No vehicle: a coordinator whose mission lane works through member
     /// hosts (ADR-0028, ADR-0052).
     Coordinator,
-    /// The simulated multicopter on the DJI control path, with an
-    /// aerial-imagery gimbal camera.
-    SimMulticopter,
 }
 
 impl AdapterKind {
@@ -39,14 +34,12 @@ impl AdapterKind {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Reference => "reference",
-            Self::Gazebo => "gazebo",
             Self::Aviate => "aviate",
             Self::Px4 => "px4",
             Self::ArduPilot => "ardupilot",
             Self::Betaflight => "betaflight",
             Self::Dji => "dji",
             Self::Coordinator => "coordinator",
-            Self::SimMulticopter => "sim-multicopter",
         }
     }
 
@@ -55,7 +48,7 @@ impl AdapterKind {
     /// a lane then takes `PILOTAGE_LANE_SIMULATED`.
     #[must_use]
     pub const fn is_simulator(self) -> bool {
-        matches!(self, Self::Reference | Self::Gazebo | Self::SimMulticopter)
+        matches!(self, Self::Reference)
     }
 }
 
@@ -100,7 +93,7 @@ pub enum CliError {
     MissingAdapterValue,
     /// `--adapter` was given a value outside the known adapter set.
     #[error(
-        "invalid --adapter value {0:?} (expected reference, gazebo, aviate, px4, ardupilot, betaflight, dji, or sim-multicopter)"
+        "invalid --adapter value {0:?} (expected reference, aviate, px4, ardupilot, betaflight, dji, or coordinator)"
     )]
     InvalidAdapter(String),
     /// An argument was not recognized.
@@ -151,14 +144,12 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, CliError> {
                 let value = iter.next().ok_or(CliError::MissingAdapterValue)?;
                 adapter = match value.as_str() {
                     "reference" => AdapterKind::Reference,
-                    "gazebo" => AdapterKind::Gazebo,
                     "aviate" => AdapterKind::Aviate,
                     "px4" => AdapterKind::Px4,
                     "ardupilot" => AdapterKind::ArduPilot,
                     "betaflight" => AdapterKind::Betaflight,
                     "dji" => AdapterKind::Dji,
                     "coordinator" => AdapterKind::Coordinator,
-                    "sim-multicopter" => AdapterKind::SimMulticopter,
                     other => return Err(CliError::InvalidAdapter(other.to_owned())),
                 };
             }

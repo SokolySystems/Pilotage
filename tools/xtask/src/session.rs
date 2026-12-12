@@ -272,28 +272,6 @@ pub(crate) fn prepared_log_dir(log_dir: &Path) -> Result<PathBuf, XtaskError> {
     Ok(log_dir)
 }
 
-/// Produces the Alia X-Plane runtime handshake and prints its path.
-///
-/// # Errors
-///
-/// Returns a typed [`XtaskError`] when X-Plane is unreachable or the
-/// handshake cannot be produced.
-pub fn run_handshake(out_dir: &Path) -> Result<(), XtaskError> {
-    let repo_root = repo_root()?;
-    let out = if out_dir.is_absolute() {
-        out_dir.to_path_buf()
-    } else {
-        repo_root.join(out_dir)
-    };
-    std::fs::create_dir_all(&out).map_err(|source| XtaskError::Io {
-        context: "creating the handshake output directory",
-        source,
-    })?;
-    let path = crate::backend::produce_xplane_handshake_blocking(&repo_root, &out)?;
-    print_line(&path.display().to_string());
-    Ok(())
-}
-
 /// This repository's root: the checkout `cargo xtask` was INVOKED from.
 ///
 /// `cargo run` exports `CARGO_MANIFEST_DIR` into the child's runtime

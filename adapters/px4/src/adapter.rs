@@ -26,14 +26,8 @@ use crate::error::Px4AdapterError;
 use crate::uplink::Px4Uplink;
 
 mod advertisement;
-#[cfg(feature = "sim")]
-mod camera;
-mod camera_link;
 #[cfg(test)]
 mod camera_tests;
-use camera_link::CameraBridge;
-#[cfg(not(feature = "sim"))]
-use camera_link::no_camera;
 
 mod control;
 mod flight;
@@ -93,11 +87,6 @@ pub struct Px4Adapter {
     // the last peer that spoke.
     gimbal: Option<pilotage_mavlink::ManagerControl>,
     camera_control: Option<CameraEndpoints>,
-    // Pilotage's gz sidecar bridges the flight-deck rig's camera topics;
-    // the adapter remains usable without video when it cannot spawn.
-    frames: Option<tokio::sync::mpsc::Receiver<pilotage_adapter_api::RawVideoFrame>>,
-    _camera_bridge: Option<CameraBridge>,
-    _frame_forwarder: Option<tokio::task::JoinHandle<()>>,
     // Latest heartbeat-reported arm state; re-acquired per heartbeat so
     // its freshness honestly tracks the FC's liveness.
     arm: ArmTracker,
@@ -180,11 +169,6 @@ impl Px4Adapter {
             started_at,
         ));
         let (uplink, fixed_wing) = flight::flight_uplinks(&config, &link_config);
-        #[cfg(feature = "sim")]
-        let (frames, camera_bridge, frame_forwarder) =
-            camera::spawn_camera_bridge(config.gimbal).await;
-        #[cfg(not(feature = "sim"))]
-        let (frames, camera_bridge, frame_forwarder) = no_camera();
         Ok(Self {
             vehicle,
             vehicle_class: config.airframe.vehicle_class(),
@@ -196,9 +180,6 @@ impl Px4Adapter {
             fixed_wing,
             gimbal,
             camera_control,
-            frames,
-            _camera_bridge: camera_bridge,
-            _frame_forwarder: frame_forwarder,
             arm: ArmTracker::default(),
             arm_incarnation: pilotage_adapter_api::SourceIncarnation::new(rand_incarnation()),
             gimbal_stamp: gimbal_endpoint::GimbalStamp::new(
@@ -211,14 +192,6 @@ impl Px4Adapter {
             reset_spawns: 0,
             link_loss_policy: BTreeMap::new(),
         })
-    }
-
-    /// Takes the raw-frame receiver for the host media task, if cameras
-    /// are up and it has not been taken.
-    pub fn subscribe_frames(
-        &mut self,
-    ) -> Option<tokio::sync::mpsc::Receiver<pilotage_adapter_api::RawVideoFrame>> {
-        self.frames.take()
     }
 
     /// Folds the latest heartbeat into the arm report. Each newly received
@@ -263,33 +236,6 @@ impl Px4Adapter {
         }
         Ok(())
     }
-}
-
-/// The video sources this adapter advertises: nothing without a camera
-/// bridge, FPV + chase with one, and the gimbal payload feed ONLY when the
-/// vehicle is configured with a gimbal — a gimbal-less vehicle must not
-/// advertise a source that never paints.
-fn advertised_video_sources(bridge_up: bool, gimbal: bool) -> Vec<VideoSource> {
-    if !bridge_up {
-        return vec![];
-    }
-    let mut sources = vec![
-        VideoSource {
-            id: pilotage_adapter_api::FPV_SOURCE_ID.to_owned(),
-            description: "onboard forward camera".to_owned(),
-        },
-        VideoSource {
-            id: pilotage_adapter_api::CHASE_SOURCE_ID.to_owned(),
-            description: "chase camera".to_owned(),
-        },
-    ];
-    if gimbal {
-        sources.push(VideoSource {
-            id: pilotage_adapter_api::GIMBAL_SOURCE_ID.to_owned(),
-            description: "gimbal payload camera".to_owned(),
-        });
-    }
-    sources
 }
 
 /// A random attachment identity; each adapter start is a distinct
@@ -427,7 +373,7 @@ impl VehicleAdapter for Px4Adapter {
     }
 
     fn video_sources(&self) -> Vec<VideoSource> {
-        advertised_video_sources(self._camera_bridge.is_some(), self.gimbal.is_some())
+        Vec::new()
     }
 
     fn set_link_loss_policy(

@@ -17,7 +17,6 @@ pilotage-control-feel = { workspace = true }
 pilotage-flight-uplink = { workspace = true }
 pilotage-geo = { workspace = true }
 pilotage-mavlink = { workspace = true }
-pilotage-sim-video = { workspace = true, optional = true }
 pilotage-protocol = { workspace = true }
 pilotage-timing = { workspace = true }
 thiserror = { workspace = true }
@@ -43,4 +42,4 @@ net = ["dep:tokio", "dep:getrandom", "pilotage-mavlink/net"]
 # Simulation-only code: the camera sidecar client and the XIL
 # truth-oracle attachment. A flight build turns this off; the adapter
 # then has no video producer and no simulation profile at all.
-sim = ["net", "dep:pilotage-sim-video", "dep:aviate-xil-contract", "dep:aviate-xil-shm"]
+sim = ["net", "dep:aviate-xil-contract", "dep:aviate-xil-shm"]

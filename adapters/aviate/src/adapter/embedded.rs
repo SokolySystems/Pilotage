@@ -88,20 +88,11 @@ impl AviateAdapter {
             uplink: Some(uplink),
             control_feel_profiles: Some(control_feel_profiles),
             control_feel_changed: false,
-            #[cfg(feature = "net")]
-            frames: None,
-            camera_bridge: None,
-            navsat_join_failures: 0,
-            pointing: None,
-            #[cfg(feature = "net")]
-            _frame_forwarder: None,
             arm: None,
             arm_incarnation: incarnations.fc_state,
             clock: AdapterClock::Manual(now),
             started_at: now,
             last_reset: None,
-            #[cfg(feature = "sim")]
-            view_publish_failed: false,
             reset_latch: None,
             fixed_wing: super::fixed_wing::FixedWingSettings::default(),
             #[cfg(test)]

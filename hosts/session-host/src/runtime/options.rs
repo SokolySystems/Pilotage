@@ -91,10 +91,6 @@ pub struct RuntimeOptions {
     /// `PILOTAGE_MISSION_ROUTE` is present. `None` leaves every existing
     /// host behavior untouched: no automation task, no extra logs.
     pub mission: Option<MissionOptions>,
-    /// The loopback port a simulator camera producer dials, enabled only
-    /// when `PILOTAGE_SIM_CAMERA_PORT` is present. `None` attaches no
-    /// simulator camera.
-    pub sim_camera_port: Option<u16>,
 }
 
 /// Where the mission executor's navdata snapshot comes from (ADR-0030).
@@ -157,21 +153,7 @@ impl RuntimeOptions {
             network: super::NetworkOptions::default(),
             legacy_compatibility,
             mission: mission_from_env()?,
-            sim_camera_port: env_var("PILOTAGE_SIM_CAMERA_PORT")?
-                .map(|value| parse_sim_camera_port(&value))
-                .transpose()?,
         })
-    }
-}
-
-/// Parses `PILOTAGE_SIM_CAMERA_PORT`. Port 0 is refused: the producer must
-/// know the port it dials, so an OS-chosen one would attach nothing.
-fn parse_sim_camera_port(value: &str) -> Result<u16, HostError> {
-    match value.parse::<u16>() {
-        Ok(port) if port != 0 => Ok(port),
-        _ => Err(HostError::SimCameraPort {
-            value: value.to_owned(),
-        }),
     }
 }
 

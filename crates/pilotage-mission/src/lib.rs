@@ -24,6 +24,7 @@ pub mod policy;
 pub mod provenance;
 pub mod survey;
 pub mod waypoints;
+pub mod world_env;
 
 mod body;
 mod body_frame;
@@ -76,4 +77,9 @@ pub use waypoints::{
     PlannedCourseReference, PlannedHold, PlannedHoldLength, PlannedPath, PlannedWaypoint,
     WaypointPlan, WaypointPlanRecord, WaypointTurn, WaypointTurnDirection, capture_radius_for,
     indicated_airspeed_for, true_airspeed_for, turn_radius_for,
+};
+pub use world_env::{
+    GeomagneticError, MagneticEpoch, airspace_contains_point, builtin_airports,
+    ellipsoidal_to_msl_m, magnetic_field_at, msl_to_ellipsoidal_m, resolve_airport,
+    resolve_runway_landing,
 };

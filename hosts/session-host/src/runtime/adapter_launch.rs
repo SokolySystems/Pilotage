@@ -12,15 +12,13 @@ use wtransport::Endpoint;
 use crate::cli::AdapterKind;
 use crate::error::HostError;
 
-use super::engine_actor::ToEngine;
 #[cfg(feature = "sim")]
-use super::sim_camera;
+use super::build_reference;
+use super::engine_actor::ToEngine;
 use super::{
     HOST_VEHICLE, RuntimeOptions, ardupilot_config, aviate_profile, betaflight_config,
     build_engine, media, px4_config, run_until_shutdown, run_with_media_until_shutdown,
 };
-#[cfg(feature = "sim")]
-use super::{MAX_CONTROL_AGE, build_reference, gazebo_launch};
 
 /// The host side of a session runtime: what every adapter path hands to
 /// [`spawn_runtime`] besides the adapter itself.
@@ -56,7 +54,7 @@ pub(super) struct EngineChannels {
 /// `run_until_shutdown` task.
 pub(super) async fn spawn_adapter_runtime(
     adapter: AdapterKind,
-    mut options: RuntimeOptions,
+    options: RuntimeOptions,
     endpoint: Endpoint<wtransport::endpoint::endpoint_side::Server>,
     engine: EngineChannels,
     start: tokio::time::Instant,
@@ -67,7 +65,6 @@ pub(super) async fn spawn_adapter_runtime(
         engine_rx,
         shutdown_rx,
     } = engine;
-    let sim_camera_port = options.sim_camera_port.take();
     let host = HostSide {
         admission: options.network.admission(),
         endpoint,
@@ -77,54 +74,36 @@ pub(super) async fn spawn_adapter_runtime(
         start,
         lane_frames,
     };
-    launch_adapter(adapter, options, sim_camera_port, host).await
+    launch_adapter(adapter, options, host).await
 }
 
 async fn launch_adapter(
     adapter: AdapterKind,
     options: RuntimeOptions,
-    sim_camera_port: Option<u16>,
     host: HostSide,
 ) -> Result<JoinHandle<()>, HostError> {
     match adapter {
         #[cfg(feature = "sim")]
         AdapterKind::Reference => {
             let (engine, adapter) = build_reference(options);
-            let video = session_video("reference", None, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
-        #[cfg(feature = "sim")]
-        AdapterKind::Gazebo => {
-            let (engine, adapter, frames) =
-                gazebo_launch::build_gazebo(HOST_VEHICLE, MAX_CONTROL_AGE).await?;
-            let video =
-                session_video("gazebo", Some(frames), sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
-        }
-        #[cfg(feature = "sim")]
-        AdapterKind::SimMulticopter => launch_sim_multicopter(options, sim_camera_port, host).await,
         #[cfg(not(feature = "sim"))]
-        AdapterKind::SimMulticopter | AdapterKind::Reference | AdapterKind::Gazebo => {
-            Err(HostError::AdapterNotInBuild {
-                adapter: adapter.name(),
-            })
-        }
+        AdapterKind::Reference => Err(HostError::AdapterNotInBuild {
+            adapter: adapter.name(),
+        }),
         AdapterKind::Aviate => {
-            let mut adapter = start_aviate().await?;
+            let adapter = start_aviate().await?;
             let engine = build_engine(&adapter, options);
-            let frames = adapter.subscribe_frames();
-            let video = session_video("aviate", frames, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
         AdapterKind::Px4 => {
             let config = px4_config::from_env()?;
-            let mut adapter = pilotage_adapter_px4::Px4Adapter::start(HOST_VEHICLE, config)
+            let adapter = pilotage_adapter_px4::Px4Adapter::start(HOST_VEHICLE, config)
                 .await
                 .map_err(HostError::Px4Adapter)?;
             let engine = build_engine(&adapter, options);
-            let frames = adapter.subscribe_frames();
-            let video = session_video("px4", frames, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
         AdapterKind::ArduPilot => {
             let config = ardupilot_config::from_env()?;
@@ -132,8 +111,7 @@ async fn launch_adapter(
                 .await
                 .map_err(HostError::ArduPilotAdapter)?;
             let engine = build_engine(&adapter, options);
-            let video = session_video("ardupilot", None, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
         AdapterKind::Betaflight => {
             // The adapter's link task connects and reconnects on its own, so
@@ -142,56 +120,25 @@ async fn launch_adapter(
             let adapter =
                 pilotage_adapter_betaflight::BetaflightAdapter::start(HOST_VEHICLE, config);
             let engine = build_engine(&adapter, options);
-            let video = session_video("betaflight", None, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
         AdapterKind::Coordinator => {
             let adapter = super::coordinator::CoordinatorAdapter;
             let engine = build_engine(&adapter, options);
-            let video =
-                session_video("coordinator", None, sim_camera_port, &host.engine_tx).await?;
-            Ok(spawn_runtime(engine, adapter, video, host))
+            Ok(spawn_runtime(engine, adapter, no_video(), host))
         }
         #[cfg(any(target_os = "macos", target_os = "linux"))]
-        AdapterKind::Dji => spawn_dji_runtime_blocking(options, sim_camera_port, host),
+        AdapterKind::Dji => spawn_dji_runtime_blocking(options, host),
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         AdapterKind::Dji => Err(HostError::AdapterNotInBuild { adapter: "dji" }),
     }
 }
 
-/// Builds the simulated multicopter from its environment, with its
-/// gimbal camera as the session video.
-#[cfg(feature = "sim")]
-async fn launch_sim_multicopter(
-    options: RuntimeOptions,
-    sim_camera_port: Option<u16>,
-    host: HostSide,
-) -> Result<JoinHandle<()>, HostError> {
-    let config = super::sim_multicopter::config_from_env()?;
-    tracing::info!(
-        name = %config.display_name(),
-        lat_deg = config.launch.lat_deg,
-        lon_deg = config.launch.lon_deg,
-        alt_m = config.launch.alt_m,
-        "simulated multicopter on the DJI control path"
-    );
-    let mut adapter =
-        pilotage_adapter_sim_multicopter::SimMulticopterAdapter::new(HOST_VEHICLE, config);
-    let engine = build_engine(&adapter, options);
-    let frames = adapter.subscribe_frames();
-    let video = session_video("sim-multicopter", frames, sim_camera_port, &host.engine_tx).await?;
-    Ok(spawn_runtime(engine, adapter, video, host))
-}
-
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn spawn_dji_runtime_blocking(
     options: RuntimeOptions,
-    sim_camera_port: Option<u16>,
     host: HostSide,
 ) -> Result<JoinHandle<()>, HostError> {
-    if sim_camera_port.is_some() {
-        return Err(HostError::SimCameraConflict { adapter: "dji" });
-    }
     let super::dji::DjiRuntime {
         adapter,
         frames,
@@ -205,47 +152,11 @@ fn spawn_dji_runtime_blocking(
     Ok(spawn_runtime(engine, adapter, video, host))
 }
 
-/// Chooses the session's video. With a simulator camera port configured
-/// the attachment supplies it, and an adapter that already produces video
-/// is refused: two producers would claim the same camera sources.
-async fn session_video(
-    adapter: &'static str,
-    adapter_frames: Option<mpsc::Receiver<RawVideoFrame>>,
-    sim_camera_port: Option<u16>,
-    engine_tx: &mpsc::Sender<ToEngine>,
-) -> Result<SessionVideo, HostError> {
-    let Some(port) = sim_camera_port else {
-        return Ok(SessionVideo {
-            frames: adapter_frames,
-            producer: None,
-        });
-    };
-    if adapter_frames.is_some() {
-        return Err(HostError::SimCameraConflict { adapter });
+fn no_video() -> SessionVideo {
+    SessionVideo {
+        frames: None,
+        producer: None,
     }
-    attach_sim_camera(port, engine_tx).await
-}
-
-#[cfg(feature = "sim")]
-async fn attach_sim_camera(
-    port: u16,
-    engine_tx: &mpsc::Sender<ToEngine>,
-) -> Result<SessionVideo, HostError> {
-    let listener = sim_camera::bind(port).await?;
-    tracing::info!(port, "sim camera attachment waiting for its producer");
-    let (frames, producer) = sim_camera::spawn(listener, engine_tx);
-    Ok(SessionVideo {
-        frames: Some(frames),
-        producer: Some(("sim-camera", producer)),
-    })
-}
-
-#[cfg(not(feature = "sim"))]
-async fn attach_sim_camera(
-    _port: u16,
-    _engine_tx: &mpsc::Sender<ToEngine>,
-) -> Result<SessionVideo, HostError> {
-    Err(HostError::SimCameraNotInBuild)
 }
 
 /// Spawns an adapter's runtime, wiring the media task only when the
@@ -323,6 +234,3 @@ async fn start_aviate() -> Result<pilotage_adapter_aviate::AviateAdapter, HostEr
     .await
     .map_err(HostError::AviateAdapter)
 }
-
-#[cfg(test)]
-mod tests;

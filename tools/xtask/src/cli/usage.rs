@@ -11,13 +11,11 @@ commands:
       tear it down on ctrl-c.
 
       --fc <name>          FC backend: aviate-gz (alias aviate, default),
-                           px4-gz (alias px4), px4-xplane, aviate-xplane,
-                           ardupilot-sitl (alias ardupilot), or
-                           betaflight-sitl (alias betaflight); px4-gz takes
-                           a vehicle model as px4-gz:<model>: x500_gimbal
-                           (default) or rc_cessna. (For JSBSim and 3D
-                           rendered camera simulation, see
-                           SokolySystems/Simulate.)
+                           px4-gz (alias px4), or ardupilot-sitl (alias
+                           ardupilot); px4-gz takes a vehicle model as
+                           px4-gz:<model>: x500_gimbal (default) or
+                           rc_cessna. (For JSBSim and 3D rendered camera
+                           simulation, see SokolySystems/Simulate.)
       --profile <profile>  physical | simulation (default) | oracle-only
       --port <port>        host WebTransport port (default: 4433)
       --viewer-port <port> static viewer port (default: 8080)
@@ -50,38 +48,14 @@ commands:
       --instance-base <n>  first simulator instance (default: 0);
                            vehicle k gets instance-base + k
       --site <site>        the airfield: n51 (default, Solberg-Hunterdon,
-                           runway 04), zurich (PX4's default home), or
+                           runway 04), zurich (PX4's default home),
+                           airport:<CODE> from Flightbag, or
                            latitude_deg,longitude_deg,elevation_m,heading_deg
                            for a threshold, its ground elevation (m
                            MSL), and the runway's true course
       --ready-timeout <s>  as for sim, per vehicle (default: 180)
       --open               open every vehicle's viewer URL
       --no-open            open none (default)
-
-  mission [options]
-      Launch a mission fleet from a fleet file: one simulated multicopter
-      host per aircraft, one coordinator per section over its aircraft,
-      and a command coordinator over the sections. Every host admits a
-      mission approver only with target/xtask-mission/approver.token.
-      Places the file's camera fault on the aircraft's planned line,
-      writes target/xtask-mission/fleet.json for the App, prints the App
-      and agent commands, and tears every host down on ctrl-c. An
-      aircraft host that stops is reported and its lead keeps the
-      mission; a lead that stops ends the fleet.
-
-      --plan <path>        fleet file (default:
-                           sim/missions/princeton-landmarks.json)
-      --decision <spec>    decision provider the aircraft judge their
-                           pictures with, as PILOTAGE_DECISION takes it
-                           (default: none: pictures are counted, not
-                           judged)
-      --decision-every <s> seconds between picture assessments
-      --instruction-model <url>
-                           chat endpoint that interprets instructions in
-                           words; the printed App and agent commands name it
-      --no-fault           leave the fleet file's camera fault out
-      --ready-timeout <s>  how long each host may take to listen
-                           (default: 60)
 
   reset [options]
       Reset the running simulation world and restart its FC.
@@ -90,15 +64,6 @@ commands:
       --instance <n>       simulator instance (default: 0); px4-gz
                            resets only that instance, and only while an
                            xtask supervisor runs it
-
-  handshake [options]
-      Produce the Alia X-Plane runtime handshake document and print its
-      path, without launching a session. For harnesses that run the
-      flight controller themselves; X-Plane must be running with the
-      trial plugin loaded.
-
-      --out-dir <dir>      directory to write into (default:
-                           target/xtask-sim)
 
   affected --base <ref>
       Classify which CI matrix halves the diff base...HEAD can reach,
@@ -114,9 +79,6 @@ commands:
       Serve <dir> statically to the browser viewer with caching disabled,
       on 127.0.0.1 unless --bind says otherwise; port 0 picks a free port
       and prints it.
-
-  build-sim-terrain
-      Fetch AWS Terrain Tiles around N51 into target/sim-terrain/n51.mbtiles.
 
   help
       Print this help text.";

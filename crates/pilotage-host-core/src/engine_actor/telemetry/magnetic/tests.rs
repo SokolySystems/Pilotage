@@ -3,10 +3,10 @@ use pilotage_adapter_api::{
     AvionicsAttitudeSample, MagneticVariationSample, MagneticVariationSource, SourceRole,
     TelemetrySample,
 };
-use pilotage_mission::OwnshipAltitude;
+use pilotage_mission::{MagneticEpoch, OwnshipAltitude, magnetic_field_at};
 use pilotage_protocol::HeadingReference;
 use pilotage_timing::MonoTimestamp;
-use pilotage_world::{MagneticEpoch, WMM2025};
+use world_geomag::WMM2025;
 
 use super::super::mission_estimate::{dji_shaped, one_vehicle_sample};
 use super::super::sample_to_wire;
@@ -50,10 +50,9 @@ fn a_declared_magnetic_heading_turns_true_by_the_model_at_the_fix() {
         .and_then(|avionics| avionics.geodetic)
         .expect("a fix")
         .position;
-    let expected =
-        pilotage_world::magnetic_field_at(fix.latitude_deg, fix.longitude_deg, 0.0, epoch())
-            .expect("inside the model's domain")
-            .declination_rad() as f32;
+    let expected = magnetic_field_at(fix.latitude_deg, fix.longitude_deg, 0.0, epoch())
+        .expect("inside the model's domain")
+        .declination_rad() as f32;
     assert!(expected != 0.0, "the model has a declination here");
 
     let mut correction = MagneticCorrection::at(epoch());

@@ -2,8 +2,7 @@
 
 use super::{
     check_vehicle_pairing, parse_area, parse_cruise_height, parse_cruise_speed,
-    parse_execution_target, parse_ownship_source, parse_sim_camera_port, parse_survey_fov_deg,
-    parse_survey_sidelap,
+    parse_execution_target, parse_ownship_source, parse_survey_fov_deg, parse_survey_sidelap,
 };
 
 #[test]
@@ -145,18 +144,6 @@ fn a_non_finite_cruise_height_is_refused() {
     assert!(matches!(error, HostError::MissionCruiseHeightRange { .. }));
     let error = parse_cruise_height("inf").expect_err("not flyable");
     assert!(matches!(error, HostError::MissionCruiseHeightRange { .. }));
-}
-
-#[test]
-fn a_sim_camera_port_must_name_a_port_a_producer_can_dial() {
-    assert_eq!(parse_sim_camera_port("45991").expect("a port"), 45991);
-    for value in ["0", "65536", "-1", "camera", ""] {
-        let error = parse_sim_camera_port(value).expect_err("not a dialable port");
-        assert!(
-            matches!(&error, HostError::SimCameraPort { value: refused } if refused == value),
-            "got {error:?}"
-        );
-    }
 }
 
 #[test]
