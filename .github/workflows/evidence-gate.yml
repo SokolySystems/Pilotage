@@ -62,7 +62,7 @@ jobs:
         run: >
           cargo install --locked --force
           --git https://github.com/SokolySystems/Indicate.git
-          --rev c70fdefc6f89b935b6ce956d4478aff1a44d783c
+          --rev fdc64b85c741e4080327d24a422c6f6fd34118f1
           indicate-evidence
 
       - name: LINK-04 slice — honest verdict and bidirectional trace
