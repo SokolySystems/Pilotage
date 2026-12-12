@@ -42,19 +42,13 @@ fn repository_guards_are_discovered() {
     for expected in [
         "adr-supersession",
         "airspace-view-contract",
-        "apple-client",
         "aviate-supervision-boundary",
         "flight-build",
         "flight-tune-boundaries",
         "flight-tune-journal-storage-boundary",
         "monotonic-counter-arithmetic",
         "navdata-tile-bundle",
-        "situation-layer-controls",
-        "situation-map-attribution",
-        "situation-ownship-wiring",
-        "situation-presentation-boundary",
         "structure",
-        "web-situation-map",
     ] {
         assert!(
             names.contains(&expected),

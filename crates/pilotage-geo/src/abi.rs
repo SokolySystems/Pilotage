@@ -17,7 +17,7 @@
 //! read. [`encode_frame`] serializes only a [`ValidatedSvsFrame`], so an invalid
 //! frame cannot be encoded, and it is allocation-free.
 
-use indicate_frames::{FrameKind, Timestamp};
+use pilotage_camera_calibration::frames::{FrameKind, Timestamp};
 
 use crate::availability::{
     AvailabilityProfile, ExternalHealth, SvsAvailability, SvsInputs, derive_inputs,

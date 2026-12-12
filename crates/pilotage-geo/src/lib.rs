@@ -19,8 +19,8 @@
 //! # Consumed vocabularies
 //!
 //! Reference frames, clock domains, time scales, epochs, and rotations come
-//! from `indicate-frames` ([`indicate_frames::FrameId`],
-//! [`indicate_frames::Timestamp`], [`indicate_frames::Quat`]); source identity
+//! from `pilotage-camera-calibration` ([`pilotage_camera_calibration::frames::FrameId`],
+//! [`pilotage_camera_calibration::frames::Timestamp`], [`pilotage_camera_calibration::frames::Quat`]); source identity
 //! reuses the AV-01 `MeasurementStamp` shape ([`identity`] documents the
 //! mapping). The vertical-datum vocabulary parallels instrument-state's
 //! `AltitudeClass` with a documented mapping ([`datum`]) rather than a

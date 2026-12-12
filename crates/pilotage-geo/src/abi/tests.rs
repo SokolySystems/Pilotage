@@ -2,7 +2,7 @@
 //! ABI. Availability is derived, never decoded: the central hostile case is
 //! that an untrusted or incoherent input can never yield an available scene.
 
-use indicate_frames::{ClockDomain, Quat, TimeScale, Timestamp};
+use pilotage_camera_calibration::frames::{ClockDomain, Quat, TimeScale, Timestamp};
 
 use super::{
     ABI_VERSION, RawSvsFrame, SVS_FRAME_LEN, ValidatedSvsFrame, decode_frame, encode_frame,
@@ -89,8 +89,10 @@ fn position(integrity: IntegrityLevel) -> StatedPosition {
 fn attitude(integrity: IntegrityLevel) -> StatedAttitude {
     StatedAttitude {
         attitude: Quat::IDENTITY,
-        body_frame: crate::fixtures::frame(indicate_frames::FrameKind::Body),
-        navigation_frame: crate::fixtures::frame(indicate_frames::FrameKind::Ned),
+        body_frame: crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Body),
+        navigation_frame: crate::fixtures::frame(
+            pilotage_camera_calibration::frames::FrameKind::Ned,
+        ),
         stamp: stamp(integrity),
         quality: AttitudeQuality { angular_mrad: 5 },
     }

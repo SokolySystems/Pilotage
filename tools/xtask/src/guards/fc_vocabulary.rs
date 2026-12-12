@@ -16,17 +16,10 @@ pub(crate) const CLIENT_TREES: &[&str] = &[
     "crates/pilotage-client-session/src",
     "crates/pilotage-input/src",
     "crates/pilotage-protocol/src",
-    "crates/pilotage-instrument-feed/src",
-    "clients/web-instrument-shell/src",
-    "clients/web-instruments/src",
-    "clients/web-control/src",
-    "clients/web-agent/src",
-    "clients/apple/rust/pilotage-situation-ffi/src",
 ];
 
-/// Client directories scanned without recursion: their subdirectories
-/// hold vendored or generated code.
-pub(crate) const CLIENT_FLAT_DIRS: &[&str] = &["clients/web"];
+/// Flat directories scanned without recursion (retained for guard uniformity).
+pub(crate) const CLIENT_FLAT_DIRS: &[&str] = &[];
 
 /// One line that carries flight-controller vocabulary.
 #[derive(Debug, PartialEq, Eq)]

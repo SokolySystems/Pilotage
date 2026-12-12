@@ -4,7 +4,6 @@
 //! in reverse order on ctrl-c or when any stage dies.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::Duration;
 
 use crate::backend::{SessionContext, SimBackend, Stage, backend_for};
@@ -13,8 +12,8 @@ use crate::error::XtaskError;
 use crate::output::print_line;
 use crate::process::ManagedChild;
 use crate::readiness::{ReadySignal, await_ready};
-use preflight::{build_host, prepare_web_assets};
-pub(crate) use stages::{host_stage, viewer_stage};
+use preflight::build_host;
+pub(crate) use stages::host_stage;
 use supervise::supervise;
 
 pub(crate) mod fleet;
@@ -38,7 +37,7 @@ const MAX_STAGE_RESTARTS: u32 = 3;
 pub async fn run_sim(args: &SimArgs) -> Result<(), XtaskError> {
     let backend = backend_for(&args.fc)?;
     let repo_root = repo_root()?;
-    let mut ctx = sim_context(args, &repo_root, backend.as_ref())?;
+    let ctx = sim_context(args, &repo_root, backend.as_ref())?;
 
     print_line(&format!(
         "launching a {} session (profile: {})",
@@ -47,21 +46,10 @@ pub async fn run_sim(args: &SimArgs) -> Result<(), XtaskError> {
     ));
     print_line("building session host (release)...");
     build_host(&repo_root)?;
-    // Out-of-the-box preflight: the viewer's generated wasm runtime is
-    // gitignored, so a fresh checkout has none and the viewer loads dead.
-    // Build it before serving. Backend-specific gitignored artifacts (the
-    // px4 camera sidecar) are the backend's own best-effort `prepare`.
-    prepare_web_assets(&repo_root)?;
-    private_web_root_unless_primary(&mut ctx)?;
     backend.prepare(&ctx)?;
 
     let mut stages = backend.plan(&ctx)?;
     stages.push(host_stage(&ctx, backend.as_ref())?);
-    let xtask = std::env::current_exe().map_err(|source| XtaskError::Io {
-        context: "locating the xtask executable for the viewer stage",
-        source,
-    })?;
-    stages.push(viewer_stage(&ctx, &xtask)?);
 
     // The cancellation source must exist before the first child spawns:
     // each child lives in its own process group, so a terminal ctrl-c
@@ -96,10 +84,6 @@ pub async fn run_sim(args: &SimArgs) -> Result<(), XtaskError> {
 
     let outcome = supervise(&mut children, &stages, backend.as_ref(), &ctx, &mut cancel).await;
     std::fs::remove_file(&pid_file).ok();
-    // The manifest describes a session that no longer exists past this
-    // point; leaving it behind would let a later failed connect clobber
-    // hand-typed connect inputs with a dead target.
-    std::fs::remove_file(ctx.web_root.join(stages::MANIFEST_NAME)).ok();
     teardown(&mut children);
     outcome
 }
@@ -118,7 +102,6 @@ fn sim_context(
         viewer_port: args.viewer_port,
         profile: args.profile,
         log_dir: run_dir.clone(),
-        web_root: stages::viewer_source(repo_root),
         lan: args.lan,
         join_token_file: args.join_token_file.clone(),
         instance: args.instance,
@@ -129,19 +112,6 @@ fn sim_context(
     crate::conflicts::refuse_conflicts(&crate::conflicts::session_claims(&ctx, backend))?;
     prepared_log_dir(&run_dir)?;
     Ok(ctx)
-}
-
-/// Gives a session other than instance 0 a web root of its own; instance
-/// 0 owns the shared `clients/web/session.json`.
-///
-/// Called once the viewer's generated runtime exists: the web root links
-/// the viewer tree's entries as they are when it is built, so a root
-/// built first would serve no runtime and the viewer would load dead.
-fn private_web_root_unless_primary(ctx: &mut SessionContext) -> Result<(), XtaskError> {
-    if ctx.instance != 0 {
-        ctx.web_root = stages::private_web_root(&ctx.repo_root, &ctx.log_dir)?;
-    }
-    Ok(())
 }
 
 /// Registers the SIGINT handler and returns a receiver that flips to
@@ -371,17 +341,6 @@ fn teardown(children: &mut Vec<ManagedChild>) {
     while let Some(mut child) = children.pop() {
         print_line(&format!("stopping {}...", child.name));
         child.terminate_group();
-    }
-}
-
-fn open_in_browser(url: &str) {
-    let opener = if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    if let Err(error) = Command::new(opener).arg(url).spawn() {
-        tracing::warn!(%error, opener, "could not open the browser; use the printed URL");
     }
 }
 

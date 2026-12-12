@@ -34,7 +34,7 @@ mod sim;
 mod validate;
 mod verified;
 
-use indicate_frames::Quat;
+use crate::frames::Quat;
 
 pub use budget::{AlignmentAllowances, AlignmentErrorBudget, derive_budget, radians_per_pixel};
 pub use canonical::{

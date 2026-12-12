@@ -31,10 +31,7 @@ members = [
     "crates/pilotage-world",
     "crates/pilotage-mission",
     "crates/pilotage-mission-core",
-    "crates/pilotage-instrument-runtime",
     "crates/pilotage-client-session",
-    "crates/pilotage-instrument-feed",
-    "crates/pilotage-presentation",
     "crates/pilotage-trial",
     "crates/pilotage-xplane-trial",
     "crates/pilotage-control",
@@ -64,11 +61,6 @@ members = [
     "adapters/gazebo",
     "adapters/sim-video",
     "adapters/sim-multicopter",
-    "clients/web-instruments",
-    "clients/web-instrument-shell",
-    "clients/web-control",
-    "clients/web-agent",
-    "clients/apple-instrument-bridge",
     "crates/pilotage-aircraft",
     "crates/pilotage-host-core",
 ]
@@ -83,36 +75,17 @@ turret-mavlink = { git = "https://github.com/SokolySystems/Turret", rev = "30f6b
 # The Aviate XIL contract crates are consumed only at one exact upstream
 # revision: both crates must always pin the identical rev so the layout
 # types, the transport, and the canonical object name cannot drift apart.
-aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate.git", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
-aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate.git", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
+aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
+aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
 # The Navigate crates are consumed only at one exact upstream revision:
 # all five crates must always pin the identical rev so the contract
 # vocabulary, fusion, plan sequencing, guidance, and geodesy cannot
 # drift apart (the same discipline as the aviate-xil pins above).
-navigate-contract = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-geodesy = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-fusion = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-route = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-navigate-guidance = { git = "https://github.com/SokolySystems/Navigate.git", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
-# The instrument family is consumed only at one exact upstream revision:
-# every Indicate crate must always pin the identical rev so the state ABI,
-# the scene vocabulary, the panels, and the registry digest cannot drift
-# apart. The pilot of a change that moves the cross-shell scene digest
-# advances this pin as part of that change (ADR-0034).
-indicate-frames = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-alerts = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-scene = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-state = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-glyphs = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-panels = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-feeder = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-indicate-instrument-registry = { git = "https://github.com/SokolySystems/Indicate.git", rev = "fdc64b85c741e4080327d24a422c6f6fd34118f1" }
-# The presentation input crates use exact revisions. The FFI facade and the
-# portable adapter must read the same snapshot schemas.
-surveillance-core = { git = "https://github.com/SokolySystems/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
-surveillance-geojson = { git = "https://github.com/SokolySystems/Surveillance.git", rev = "36b5d96052e817da92fc62d383196d11e449df10", default-features = false }
-airmass-core = { git = "https://github.com/SokolySystems/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
-airmass-geojson = { git = "https://github.com/SokolySystems/Airmass.git", rev = "fbfec00b07b8bb34d44c951b0f98a33543487537", default-features = false }
+navigate-contract = { git = "https://github.com/SokolySystems/Navigate", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-geodesy = { git = "https://github.com/SokolySystems/Navigate", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-fusion = { git = "https://github.com/SokolySystems/Navigate", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-route = { git = "https://github.com/SokolySystems/Navigate", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
+navigate-guidance = { git = "https://github.com/SokolySystems/Navigate", rev = "926442f7309679b9e148fdc4143215376cc8e9a4" }
 aerocontext-core = "0.4.5"
 aerocontext-planning = "0.4.5"
 aerocontext-navdata = { version = "0.4.5", default-features = false }
@@ -127,8 +100,6 @@ prost-build = "0.14.4"
 flate2 = "1.1.9"
 libm = "0.2.16"
 libc = "0.2.177"
-wasm-bindgen = "=0.2.126"
-serde-wasm-bindgen = "0.6.5"
 hidapi = "2.6.6"
 proptest = "1.11.0"
 tokio = "1.48.0"
@@ -140,12 +111,10 @@ sha2 = "0.10.9"
 toml = "1.1.4"
 rustix = { version = "=1.1.4", features = ["fs"] }
 ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
-uniffi = "0.32"
 pilotage-timing = { path = "crates/pilotage-timing" }
 pilotage-protocol = { path = "crates/pilotage-protocol" }
 pilotage-client-session = { path = "crates/pilotage-client-session" }
 pilotage-control = { path = "crates/pilotage-control" }
-pilotage-instrument-feed = { path = "crates/pilotage-instrument-feed" }
 pilotage-agent = { path = "crates/pilotage-agent" }
 pilotage-authority = { path = "crates/pilotage-authority" }
 pilotage-ingress = { path = "crates/pilotage-ingress" }
@@ -154,9 +123,7 @@ pilotage-adapter-api = { path = "crates/pilotage-adapter-api" }
 pilotage-mavlink = { path = "crates/pilotage-mavlink", default-features = false }
 pilotage-mavlink-framing = { path = "crates/pilotage-mavlink-framing" }
 pilotage-msp = { path = "crates/pilotage-msp" }
-pilotage-situation-view = { path = "crates/pilotage-situation-view" }
 pilotage-airspace-view = { path = "crates/pilotage-airspace-view" }
-pilotage-navdata-tiles = { path = "crates/pilotage-navdata-tiles" }
 pilotage-calibration-id = { path = "crates/pilotage-calibration-id" }
 pilotage-camera-calibration = { path = "crates/pilotage-camera-calibration" }
 pilotage-geo = { path = "crates/pilotage-geo" }
@@ -177,8 +144,6 @@ pilotage-host-core = { path = "crates/pilotage-host-core" }
 pilotage-decision = { path = "crates/pilotage-decision" }
 pilotage-client-link = { path = "crates/pilotage-client-link" }
 pilotage-coordination = { path = "crates/pilotage-coordination" }
-pilotage-instrument-runtime = { path = "crates/pilotage-instrument-runtime" }
-pilotage-presentation = { path = "crates/pilotage-presentation" }
 pilotage-trial = { path = "crates/pilotage-trial" }
 pilotage-xplane-trial = { path = "crates/pilotage-xplane-trial" }
 pilotage-control-feel = { path = "crates/pilotage-control-feel" }
@@ -195,7 +160,6 @@ world-geomag = { git = "https://github.com/SokolySystems/world", rev = "039a4f03
 world-atmosphere = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
 pilotage-world = { path = "crates/pilotage-world", default-features = false }
 flight-tune = { path = "tools/flight-tune" }
-flight-tune-campaign = { path = "tools/flight-tune-campaign" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -218,21 +182,3 @@ disallowed_macros = "deny"
 [workspace.metadata.ci]
 # Paths that reach no build: a change wholly inside them affects nothing.
 inert-paths = ["docs/", "*.md"]
-
-[workspace.metadata.ci.domains.apple]
-paths = [
-    "clients/apple/",
-    "clients/apple-instrument-bridge/",
-    "clients/apple-instrument-consumer/",
-    "scripts/check-apple-client.sh",
-    "scripts/test-check-apple-client.sh",
-    "scripts/check-apple-instrument-consumer.sh",
-]
-depends-on-packages = ["pilotage-instrument-apple-bridge"]
-# The Apple client's tests read golden fixtures from this tree.
-extra-paths = ["tools/hid-probe/fixtures/"]
-
-[workspace.metadata.ci.domains.web]
-# The web client is not a cargo member; declaring it places its files
-# so a web-only change answers web and nothing else.
-paths = ["clients/web/"]

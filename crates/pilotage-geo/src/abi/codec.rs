@@ -2,7 +2,9 @@
 //! panic-free. This is the byte layer only; the frame types and the public
 //! [`encode`]/[`decode`] entry points live in the parent module.
 
-use indicate_frames::{ClockDomain, ClockId, FrameId, FrameKind, Quat, TimeScale, Timestamp};
+use pilotage_camera_calibration::frames::{
+    ClockDomain, ClockId, FrameId, FrameKind, Quat, TimeScale, Timestamp,
+};
 
 use crate::availability::{AvailabilityProfile, ExternalHealth, InputHealth};
 use crate::datum::{
@@ -354,12 +356,15 @@ fn get_attitude(r: &mut Reader) -> Result<StatedAttitude, AbiError> {
         stamp,
         quality,
     };
-    indicate_frames::ned_attitude(&value.as_attitude(), body_frame, navigation_frame).map_err(
-        |source| AbiError::Identity {
-            field: "attitude_frame",
-            source,
-        },
-    )?;
+    pilotage_camera_calibration::frames::ned_attitude(
+        &value.as_attitude(),
+        body_frame,
+        navigation_frame,
+    )
+    .map_err(|source| AbiError::Identity {
+        field: "attitude_frame",
+        source,
+    })?;
     Ok(value)
 }
 

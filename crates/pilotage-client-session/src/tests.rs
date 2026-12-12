@@ -22,9 +22,8 @@ use crate::{
 };
 
 pub(super) const WELCOME_FIXTURE: &str =
-    include_str!("../../../clients/web-control/server-welcome-fixture.json");
-const TYPED_FRAME_FIXTURE: &str =
-    include_str!("../../../clients/web-control/typed-frame-fixture.json");
+    include_str!("../tests/fixtures/server-welcome-fixture.json");
+const TYPED_FRAME_FIXTURE: &str = include_str!("../tests/fixtures/typed-frame-fixture.json");
 
 pub(super) fn engine() -> ClientEngine {
     ClientEngine::new(ClientConfig {

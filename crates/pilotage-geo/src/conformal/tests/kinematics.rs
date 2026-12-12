@@ -63,7 +63,8 @@ fn velocity_in_the_wrong_frame_is_non_conformal() {
     // The velocity must be NED; a body-frame velocity is refused rather than
     // projected as if it were NED.
     let mut older = sample(Quat::IDENTITY, [50.0, 0.0, 0.0], [0.0; 3], 1_000, 1);
-    older.velocity.frame = crate::fixtures::frame(indicate_frames::FrameKind::Body);
+    older.velocity.frame =
+        crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Body);
     let b = Bracket {
         older,
         newer: sample(Quat::IDENTITY, [50.0, 0.0, 0.0], [0.0; 3], 2_000, 2),
@@ -80,7 +81,8 @@ fn velocity_in_the_wrong_frame_is_non_conformal() {
 fn body_rate_in_the_wrong_frame_is_non_conformal() {
     // The body rate must be body-frame; an NED-tagged rate is refused.
     let mut older = sample(Quat::IDENTITY, [50.0, 0.0, 0.0], [0.0; 3], 1_000, 1);
-    older.body_rate.frame = crate::fixtures::frame(indicate_frames::FrameKind::Ned);
+    older.body_rate.frame =
+        crate::fixtures::frame(pilotage_camera_calibration::frames::FrameKind::Ned);
     let b = Bracket {
         older,
         newer: sample(Quat::IDENTITY, [50.0, 0.0, 0.0], [0.0; 3], 2_000, 2),
@@ -324,8 +326,11 @@ fn a_wildly_inaccurate_velocity_alone_removes_the_cues() {
 #[test]
 fn matching_axis_conventions_do_not_join_different_physical_frames() {
     let mut bracket = steady(Quat::IDENTITY, [100.0, 0.0, 0.0], [0.0; 3]);
-    bracket.older.velocity.frame =
-        indicate_frames::FrameId::new(indicate_frames::FrameKind::Ned, 55).expect("other origin");
+    bracket.older.velocity.frame = pilotage_camera_calibration::frames::FrameId::new(
+        pilotage_camera_calibration::frames::FrameKind::Ned,
+        55,
+    )
+    .expect("other origin");
     let fix = run(&bracket, capture(1_500), &generous());
     assert_eq!(
         fix.state.reason(),
@@ -336,8 +341,11 @@ fn matching_axis_conventions_do_not_join_different_physical_frames() {
 #[test]
 fn a_navigation_origin_reset_cannot_be_interpolated_as_one_view() {
     let mut bracket = steady(Quat::IDENTITY, [100.0, 0.0, 0.0], [0.0; 3]);
-    let origin =
-        indicate_frames::FrameId::new(indicate_frames::FrameKind::Ned, 55).expect("new origin");
+    let origin = pilotage_camera_calibration::frames::FrameId::new(
+        pilotage_camera_calibration::frames::FrameKind::Ned,
+        55,
+    )
+    .expect("new origin");
     bracket.newer.attitude.navigation_frame = origin;
     bracket.newer.velocity.frame = origin;
     let fix = run(&bracket, capture(1_500), &generous());

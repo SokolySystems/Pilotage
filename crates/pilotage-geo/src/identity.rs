@@ -27,7 +27,7 @@
 //! silently-inferred difference, and a future sample is a typed refusal, never a
 //! saturated zero.
 
-use indicate_frames::{Attitude, FrameId, Quat, Timestamp};
+use pilotage_camera_calibration::frames::{Attitude, FrameId, Quat, Timestamp};
 
 use crate::datum::GeodeticPosition;
 use crate::error::AgeError;

@@ -11,9 +11,9 @@ pub enum GeoError {
     #[error("aircraft attitude needs Body and Ned, found {body:?} and {navigation:?}")]
     AttitudeFrames {
         /// Convention of the observed object.
-        body: indicate_frames::FrameKind,
+        body: pilotage_camera_calibration::frames::FrameKind,
         /// Convention of the reference frame.
-        navigation: indicate_frames::FrameKind,
+        navigation: pilotage_camera_calibration::frames::FrameKind,
     },
     /// A field that must be finite is NaN or infinite.
     #[error("geospatial field {field} is not finite")]
@@ -159,7 +159,7 @@ pub enum AbiError {
         field: &'static str,
         /// The identity validation failure.
         #[source]
-        source: indicate_frames::FrameError,
+        source: pilotage_camera_calibration::frames::FrameError,
     },
     /// The buffer length does not equal the fixed block length. A fixed-size
     /// block must match exactly: trailing bytes are as suspect as truncation.

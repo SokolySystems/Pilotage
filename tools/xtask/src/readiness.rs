@@ -35,13 +35,6 @@ pub enum Readiness {
         /// Deadline in seconds.
         timeout_s: u64,
     },
-    /// A local TCP endpoint accepts connections.
-    TcpAccepts {
-        /// Port on 127.0.0.1.
-        port: u16,
-        /// Deadline in seconds.
-        timeout_s: u64,
-    },
     /// The host's `LISTENING <port> <cert-hex>` line appears in its log;
     /// readiness yields the certificate hash.
     HostListening {
@@ -116,10 +109,6 @@ fn describe(readiness: &Readiness) -> (u64, String) {
         Readiness::LogContains { needle, timeout_s } => {
             (*timeout_s, format!("waiting for {needle:?} in its log"))
         }
-        Readiness::TcpAccepts { port, timeout_s } => (
-            *timeout_s,
-            format!("waiting for 127.0.0.1:{port} to accept"),
-        ),
         Readiness::HostListening { timeout_s } => {
             (*timeout_s, "waiting for the LISTENING line".to_owned())
         }
@@ -148,12 +137,6 @@ fn probe(child: &ManagedChild, readiness: &Readiness) -> Option<ReadySignal> {
             let content = std::fs::read_to_string(&child.log_path).ok()?;
             content.contains(needle).then_some(ReadySignal::Up)
         }
-        Readiness::TcpAccepts { port, .. } => std::net::TcpStream::connect_timeout(
-            &std::net::SocketAddr::from(([127, 0, 0, 1], *port)),
-            Duration::from_millis(200),
-        )
-        .is_ok()
-        .then_some(ReadySignal::Up),
         Readiness::HostListening { .. } => {
             let content = std::fs::read_to_string(&child.log_path).ok()?;
             content
@@ -179,33 +162,6 @@ pub fn parse_listening(line: &str) -> Option<(u16, String)> {
     Some((port, cert.to_owned()))
 }
 
-/// The pinned viewer URL for a ready session. `autoconnect=1` tells the
-/// viewer to connect on load — the URL already pins host, port, and
-/// certificate, so a Connect click would add nothing. `host` is the
-/// address the CLIENT reaches this machine at: loopback for the local
-/// browser, the LAN address for a tablet on the same network.
-pub fn viewer_url(host: &str, viewer_port: u16, host_port: u16, cert: &str) -> String {
-    format!(
-        "http://{host}:{viewer_port}/index.html?host={host}&port={host_port}&cert={cert}&autoconnect=1"
-    )
-}
-
-/// The session manifest the static viewer serves at `/session.json`: the
-/// CURRENT session's connect parameters. A viewer tab whose URL pins an
-/// older session's certificate re-reads this after a failed connect and
-/// converges on the live session instead of retrying a dead hash forever.
-pub fn session_manifest(host: &str, host_ip: Option<&str>, host_port: u16, cert: &str) -> String {
-    // `host` is the name a client should dial (the mDNS name on a LAN
-    // session); `hostIp` rides along for a client that cannot resolve
-    // it. Decoders that know only the three original fields ignore it.
-    match host_ip.filter(|ip| *ip != host) {
-        Some(ip) => format!(
-            "{{\"host\":\"{host}\",\"hostIp\":\"{ip}\",\"port\":{host_port},\"certHash\":\"{cert}\"}}\n"
-        ),
-        None => format!("{{\"host\":\"{host}\",\"port\":{host_port},\"certHash\":\"{cert}\"}}\n"),
-    }
-}
-
 /// The log file a stage writes under `log_dir`.
 pub fn stage_log(log_dir: &std::path::Path, name: &str) -> PathBuf {
     log_dir.join(format!("{name}.log"))
@@ -214,7 +170,7 @@ pub fn stage_log(log_dir: &std::path::Path, name: &str) -> PathBuf {
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
-    use super::{parse_listening, viewer_url};
+    use super::parse_listening;
 
     #[test]
     fn listening_line_parses_exactly_and_rejects_lookalikes() {
@@ -237,52 +193,5 @@ mod tests {
         );
         let short = "ab".repeat(16);
         assert_eq!(parse_listening(&format!("LISTENING 4433 {short}")), None);
-    }
-
-    #[test]
-    fn viewer_url_pins_host_port_certificate_and_autoconnect() {
-        let cert = "0f".repeat(32);
-        assert_eq!(
-            viewer_url("127.0.0.1", 8080, 4433, &cert),
-            format!(
-                "http://127.0.0.1:8080/index.html?host=127.0.0.1&port=4433&cert={cert}&autoconnect=1"
-            )
-        );
-    }
-
-    #[test]
-    fn viewer_url_reaches_the_session_from_another_device() {
-        // The LAN banner hands an iPad the whole story in one URL: the
-        // page origin AND the WebTransport host must both be the
-        // address that device can actually reach.
-        let cert = "0f".repeat(32);
-        assert_eq!(
-            viewer_url("192.168.4.17", 8080, 4433, &cert),
-            format!(
-                "http://192.168.4.17:8080/index.html?host=192.168.4.17&port=4433&cert={cert}&autoconnect=1"
-            )
-        );
-    }
-
-    #[test]
-    fn session_manifest_names_the_host_and_keeps_the_address_beside_it() {
-        let cert = "c".repeat(64);
-        assert_eq!(
-            super::session_manifest("mac.local", Some("192.168.4.17"), 4433, &cert),
-            format!(
-                "{{\"host\":\"mac.local\",\"hostIp\":\"192.168.4.17\",\"port\":4433,\"certHash\":\"{cert}\"}}\n"
-            )
-        );
-    }
-
-    #[test]
-    fn session_manifest_carries_exactly_the_listening_values() {
-        let cert = "0f".repeat(32);
-        // The viewer's validator requires this exact shape (host string,
-        // integer port, 64-hex certHash); a drift here strands stale tabs.
-        assert_eq!(
-            super::session_manifest("127.0.0.1", None, 4433, &cert),
-            format!("{{\"host\":\"127.0.0.1\",\"port\":4433,\"certHash\":\"{cert}\"}}\n")
-        );
     }
 }

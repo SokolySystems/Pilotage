@@ -104,37 +104,16 @@ fn classifier_inputs_run_everything() {
 /// that breaks a declared relationship fails here rather than silently
 /// mis-scoping CI.
 #[test]
-fn real_workspace_pins_the_apple_closure() {
+fn real_workspace_loads_model_and_classifies_inert_paths() {
     let metadata = super::load_metadata().expect("cargo metadata");
     let model = ClassifierModel::from_workspace(&metadata).expect("model");
 
-    let fixtures = classify(&one("tools/hid-probe/fixtures/apple-capture.json"), &model);
-    assert_eq!(fixtures.domains.get("apple"), Some(&true));
-    assert!(!fixtures.everything);
-
-    let bridge_dep = classify(
-        &one("crates/pilotage-instrument-runtime/src/lib.rs"),
-        &model,
-    );
-    assert_eq!(
-        bridge_dep.domains.get("apple"),
-        Some(&true),
-        "the bridge depends on the instrument runtime"
-    );
+    let doc = classify(&one("docs/README.md"), &model);
+    assert!(!doc.everything);
 
     let tuner = classify(&one("tools/flight-tune/src/engine.rs"), &model);
-    assert_eq!(tuner.domains.get("apple"), Some(&false));
     assert!(!tuner.everything);
 
-    let web = classify(&one("clients/web/bootstrap.js"), &model);
-    assert_eq!(web.domains.get("web"), Some(&true));
-    assert_eq!(web.domains.get("apple"), Some(&false));
-    assert!(!web.everything);
-
-    // An exact-file declaration claims that file alone; a stray
-    // sibling suffix is unplaced and fails open instead.
-    let exact = classify(&one("scripts/check-apple-client.sh"), &model);
-    assert_eq!(exact.domains.get("apple"), Some(&true));
-    let stray = classify(&one("scripts/check-apple-client.sh.orig"), &model);
-    assert!(stray.everything);
+    let unplaced = classify(&one("mystery/artifact.bin"), &model);
+    assert!(unplaced.everything);
 }

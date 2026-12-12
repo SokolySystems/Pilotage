@@ -34,10 +34,6 @@ pub struct SessionContext {
     /// Directory stage logs are written under. Each session has its own,
     /// so concurrent sessions never write one another's logs.
     pub log_dir: PathBuf,
-    /// Directory the viewer serves: the session's connect manifest
-    /// (`session.json`) is written here, so each viewer hands a stale tab
-    /// its own session and never another one's.
-    pub web_root: PathBuf,
     /// Serve the session to the local network rather than loopback only.
     pub lan: bool,
     /// Local join-code file passed to the host, never to the public viewer.
@@ -64,7 +60,6 @@ impl SessionContext {
     pub(crate) fn for_test(repo_root: PathBuf) -> Self {
         Self {
             log_dir: repo_root.join("target/xtask-sim"),
-            web_root: repo_root.join("clients/web"),
             repo_root,
             host_port: 4433,
             viewer_port: 8080,

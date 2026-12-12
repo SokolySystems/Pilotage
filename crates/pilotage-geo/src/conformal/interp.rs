@@ -15,7 +15,7 @@
 //! the error budget) and its coherent identity. Re-deriving a value nothing reads
 //! would add antimeridian and datum-realization edge cases for no consumer.
 
-use indicate_frames::Quat;
+use pilotage_camera_calibration::frames::Quat;
 
 use super::KinematicSample;
 

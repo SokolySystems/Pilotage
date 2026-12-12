@@ -3,13 +3,8 @@
 use crate::backend::SessionContext;
 use crate::cli::SimArgs;
 use crate::output::print_line;
-use crate::readiness::{session_manifest, viewer_url};
 
-use super::open_in_browser;
-
-/// Resolves the session's reachable address, writes the manifest, and
-/// prints the banner — one call so the three artifacts can never carry
-/// different facts.
+/// Resolves the session's reachable address and prints the banner.
 pub(super) fn publish_connect_facts(
     args: &SimArgs,
     ctx: &SessionContext,
@@ -17,18 +12,7 @@ pub(super) fn publish_connect_facts(
     certificate: &str,
 ) -> Option<MdnsAlias> {
     let lan_ip = if ctx.lan { lan_address() } else { None };
-    // The mDNS name is the LAN identity that SURVIVES: DHCP renumbers
-    // the address between sessions, and every stale URL then reads as
-    // a dead host. The name is pure discovery — the certificate is
-    // pinned by digest, never by name, so what resolves the host can
-    // change freely without touching the trust anchor.
     let mdns = if ctx.lan { mdns_hostname() } else { None };
-    // The DEDICATED alias outranks the machine name: `pilotage.local`
-    // is the same on every machine that runs a session, so a client's
-    // saved manifest URL is device-independent. Best-effort covers a
-    // machine without dns-sd; a NAME CONFLICT on the network surfaces
-    // asynchronously after spawn and is not detected here — the
-    // machine-name URL printed beside the alias is the recovery.
     let alias = lan_ip
         .as_deref()
         .and_then(|ip| register_mdns_alias(ip, args.viewer_port));
@@ -38,13 +22,6 @@ pub(super) fn publish_connect_facts(
         .or(mdns)
         .or_else(|| lan_ip.clone())
         .unwrap_or_else(|| "127.0.0.1".to_owned());
-    write_session_manifest(
-        ctx,
-        &session_host,
-        lan_ip.as_deref(),
-        actual_port,
-        certificate,
-    );
     announce_ready(
         args,
         &session_host,
@@ -133,38 +110,22 @@ fn announce_ready(
     actual_port: u16,
     certificate: &str,
 ) {
-    let url = viewer_url("127.0.0.1", args.viewer_port, actual_port, certificate);
     print_line("");
-    print_line(&format!("session ready: {url}"));
+    print_line(&format!(
+        "session ready: https://127.0.0.1:{actual_port}/pilotage"
+    ));
+    print_line(&format!("  certificate sha-256: {certificate}"));
     if args.lan {
-        // The same session from another device on this network — an
-        // iPad's browser takes the whole story from the URL, exactly
-        // like the local one. The mDNS name leads because it survives
-        // DHCP renumbering; the numeric address follows for a client
-        // that cannot resolve it.
         print_line(&format!(
-            "on the LAN:    {}",
-            viewer_url(session_host, args.viewer_port, actual_port, certificate)
+            "on the LAN:    https://{session_host}:{actual_port}/pilotage"
         ));
         if let Some(ip) = lan_ip.filter(|ip| *ip != session_host) {
             print_line(&format!(
-                "  by address:  {}",
-                viewer_url(ip, args.viewer_port, actual_port, certificate)
+                "  by address:  https://{ip}:{actual_port}/pilotage"
             ));
         }
-        print_line(&format!(
-            "native clients: https://{session_host}:{actual_port}/pilotage"
-        ));
-        print_line(&format!("  certificate sha-256: {certificate}"));
-        print_line(&format!(
-            "  connect manifest: http://{session_host}:{}/session.json",
-            args.viewer_port
-        ));
     }
     print_line("press ctrl-c to stop the session");
-    if args.open {
-        open_in_browser(&url);
-    }
 }
 
 /// The address another device on this network reaches this machine at:
@@ -175,29 +136,4 @@ fn lan_address() -> Option<String> {
     let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
     socket.connect("192.0.2.1:9").ok()?;
     Some(socket.local_addr().ok()?.ip().to_string())
-}
-
-/// Writes the served session manifest (`session.json` in the session's
-/// web root): any
-/// viewer tab — including one whose URL pins an older session's
-/// certificate — re-reads it after a failed connect and converges on
-/// THIS session. Best-effort: a failed write only loses stale-tab
-/// convergence, never the session.
-fn write_session_manifest(
-    ctx: &SessionContext,
-    session_host: &str,
-    lan_ip: Option<&str>,
-    port: u16,
-    certificate: &str,
-) {
-    let path = ctx.web_root.join(super::stages::MANIFEST_NAME);
-    if let Err(error) = std::fs::write(
-        &path,
-        session_manifest(session_host, lan_ip, port, certificate),
-    ) {
-        print_line(&format!(
-            "warning: could not write {}: {error}",
-            path.display()
-        ));
-    }
 }

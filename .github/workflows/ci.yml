@@ -26,15 +26,9 @@ env:
   PROTOC_VERSION: "26.1"
 
 jobs:
-  # Decides which halves of the matrix a change can actually affect.
-  # `cargo xtask affected` reads the declarations in Cargo metadata and
-  # the build graph itself; any failure, and any change to the
-  # classifier's own inputs, answers "run everything". The shell here
-  # only invokes and forwards — it decides nothing.
+  # Verifies `cargo xtask affected` continues to parse the workspace cleanly.
   changes:
     runs-on: ubuntu-latest
-    outputs:
-      web: ${{ steps.decide.outputs.web }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -44,26 +38,30 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Install protoc
+        run: |
+          archive="${RUNNER_TEMP}/protoc-${PROTOC_VERSION}.zip"
+          install_dir="${RUNNER_TEMP}/protoc"
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip" \
+            --output "${archive}"
+          echo "${PROTOC_SHA256}  ${archive}" | sha256sum --check --strict
+          unzip -q "${archive}" -d "${install_dir}"
+          echo "${install_dir}/bin" >> "${GITHUB_PATH}"
+          "${install_dir}/bin/protoc" --version
+
       - name: Cache cargo artifacts
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: xtask-affected
 
-      - name: Decide the affected matrix halves
-        id: decide
+      - name: Run change classifier
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "web=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           base="${{ github.event.pull_request.base.sha }}"
-          if answers=$(cargo run -p xtask --quiet -- affected --base "$base"); then
-            printf '%s\n' "$answers"
-            printf '%s\n' "$answers" | grep -v '^#' >> "$GITHUB_OUTPUT"
-          else
-            echo "the classifier failed; everything runs"
-            echo "web=true" >> "$GITHUB_OUTPUT"
-          fi
+          cargo run -p xtask --quiet -- affected --base "$base"
 
   quality-gates:
     runs-on: ubuntu-latest
@@ -101,8 +99,12 @@ jobs:
       - name: Cache cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Install wasm-bindgen CLI
-        run: cargo install wasm-bindgen-cli --version 0.2.126 --locked
+      - name: Forbid indicate-* Cargo dependencies
+        run: |
+          if grep -n 'indicate-' Cargo.toml Cargo.lock; then
+            echo "FORBIDDEN: indicate-* Cargo dependencies must not exist in Pilotage" >&2
+            exit 1
+          fi
 
       - name: cargo fmt --check
         run: cargo fmt --all --check
@@ -177,39 +179,6 @@ jobs:
           -p pilotage-ingress
           --target thumbv7em-none-eabihf
 
-      - name: the instrument shell is protocol-free (ADR-0034)
-        # The wasm bundle splits on the protocol dependency: the instrument
-        # half must never grow one, or the extraction cut line closes.
-        run: |
-          tree=$(cargo tree -p pilotage-instruments-web-shell -e normal)
-          if grep -q "pilotage-protocol" <<<"$tree"; then
-            echo "pilotage-instruments-web-shell depends on pilotage-protocol"; exit 1
-          fi
-
-      - name: the instrument runtime is platform-neutral (ADR-0032)
-        # The portable instrument runtime must never link a platform
-        # binding or the protocol: the shells are thin adapters, and a
-        # forbidden dependency here closes the ADR-0032 cut line.
-        run: |
-          tree=$(cargo tree -p pilotage-instrument-runtime -e normal)
-          for forbidden in wasm-bindgen serde-wasm-bindgen pilotage-protocol; do
-            if grep -q "$forbidden" <<<"$tree"; then
-              echo "pilotage-instrument-runtime depends on $forbidden"; exit 1
-            fi
-          done
-
-      - name: Indicate compatibility identity
-        run: bash scripts/check-indicate-compatibility.sh
-
-      - name: companion host excludes Apple bridge dependencies
-        run: |
-          tree=$(cargo tree -p pilotage-session-host -e normal)
-          for forbidden in pilotage-instrument-apple-bridge uniffi; do
-            if grep -q "$forbidden" <<<"$tree"; then
-              echo "pilotage-session-host depends on $forbidden"; exit 1
-            fi
-          done
-
       - name: geospatial contract (SVS-01)
         # Datum discipline, coherence, view/projection, availability, and the
         # fail-closed versioned ABI for synthetic vision and conformal HUD.
@@ -221,196 +190,6 @@ jobs:
         # interrupted update yields the prior package or none, and trust-root,
         # rollback, expiry, coverage, and datum rules fail closed.
         run: cargo test -p pilotage-svs-db
-
-      - name: instrument wasm backend builds
-        # Generating the resource binding here makes the fail-visible test
-        # exercise the exact WASM artifact served by the browser client.
-        run: bash scripts/build-web-instruments.sh
-
-      - name: web viewer wire conformance
-        run: node clients/web/wire.test.mjs
-
-      - name: telemetry ingress gate contract
-        run: node clients/web/telemetry-ingress.test.mjs
-
-      - name: navigation display profile (ADR-0031 deviation scaling and signs)
-        run: node clients/web/nav-display.test.mjs
-
-      - name: telemetry display retirement contract
-        run: node clients/web/telemetry-display.test.mjs
-
-      - name: transport session identity contract
-        run: node clients/web/transport-session.test.mjs
-
-      - name: control datagram capability contract
-        run: node clients/web/datagram-control.test.mjs
-
-      - name: state-frame ABI cross-language golden pin
-        run: node clients/web/state-abi.test.mjs
-
-      - name: instrument display fail-visible contract
-        run: node clients/web/instruments.test.mjs
-
-      - name: screen composition tests (INST-CONS-03)
-        run: node clients/web/composition.test.mjs
-
-      - name: renderer backend conformance corpus
-        run: node clients/web/scene-conformance.test.mjs
-
-      - name: browser video capture-identity tests (HUD-01)
-        run: node clients/web/video-identity.test.mjs
-
-      - name: viewer video-diagnostics decision logic (readiness dedup + read-failure coalescing)
-        run: node clients/web/video-diagnostics.test.mjs
-
-      - name: video stall transitions (frame-arrival freshness, enter/recover once)
-        run: node clients/web/video-stall.test.mjs
-
-      - name: viewer video-source routing (FPV + chase + gimbal payload)
-        run: node clients/web/video-routing.test.mjs
-
-      - name: viewer incoming-uni-stream accept-loop lifecycle (stream isolation + terminal collection)
-        run: node clients/web/uni-stream-accept.test.mjs
-
-      - name: multiplexed video stream framing (live records, split boundaries, copied bodies)
-        run: node clients/web/video-stream.test.mjs
-
-      - name: viewer bootstrap reader (no LeaseRequest on auto-reconnect, pre-welcome rejection signal)
-        run: node clients/web/bootstrap.test.mjs
-
-      - name: viewer connection auto-recovery lifecycle (backoff/jitter, classification, control-suspended)
-        run: node clients/web/reconnect.test.mjs
-
-      - name: viewer session discovery (manifest validation, stale-tab convergence, visibility-deferred autoconnect)
-        run: node clients/web/session-discovery.test.mjs
-
-      - name: viewer control arm-edge detection (rising edges, hold-across-reconnect safety)
-        run: node clients/web/control-edges.test.mjs
-
-      - name: control runtime golden vectors (wasm == native plans)
-        # The wasm control runtime must produce the SAME plan as the native
-        # Rust golden_vectors test for the same raw samples and profile; this
-        # drives the real wasm artifact built above.
-        run: node clients/web/control-runtime.test.mjs
-
-      - name: agent client module (real agent wasm + real control wasm, scripted model)
-        # The browser port of the agent must fly through the control runtime:
-        # engage, typed arm, refusal of an ungrounded reply, operator override.
-        run: node clients/web/agent-module.test.mjs
-
-      - name: control shell structural contract (no browser module holds mapping logic)
-        run: node clients/web/control-structure.test.mjs
-
-      - name: typed-command chain (real wasm -> advertised envelope -> shared wire fixture)
-        run: node clients/web/typed-command.test.mjs
-
-      - name: viewer input-loss gate (latched blur, no post-latch frames, held-button safety)
-        run: node clients/web/control-gate.test.mjs
-
-      - name: control-loop macrotask pacing (gated un-latched path must not microtask-spin)
-        run: node clients/web/control-pacing.test.mjs
-
-      - name: control-loop failure surface (channel-death release, keyup delivery, rejection re-log)
-        run: node clients/web/control-loop-failsafe.test.mjs
-
-      - name: motion-lease reacquisition (release fence, stale-grant rejection, terminal denial)
-        run: node clients/web/motion-lease.test.mjs
-
-      - name: authority stream live decode (fragmented LinkLossCleared, generation correlation)
-        run: node clients/web/authority-stream.test.mjs
-
-      - name: uni-stream reader (0x01 tag + fragmented open stream + live recovery transition)
-        run: node clients/web/uni-stream.test.mjs
-
-      - name: headless-CDP media recovery (cancelled reader credit + live-session re-attach)
-        run: node clients/web/media-recovery.browser.test.mjs
-
-      - name: viewer explicit lease release (ack/timeout/abandon, reconnect awaits settlement)
-        run: node clients/web/lease-release.test.mjs
-
-      - name: viewer connect lifecycle under a racing blur (live lease probe, immediate release)
-        run: node clients/web/connect-lifecycle.test.mjs
-
-      - name: wasm wire-decode conformance (REN)
-        # The wasm exports the viewer decodes with must agree with the JS
-        # reference decoders on layout, numeric kinds, and the capture-identity
-        # contract; this loads the real wasm artifact built above.
-        run: node clients/web/wire-wasm.test.mjs
-
-      - name: browser H.264 decode lifecycle + Annex-B fixture (REN)
-        run: node clients/web/video-h264.test.mjs
-
-      - name: real Chromium/WebCodecs fixture decode (VID-02)
-        # A real browser decodes the recorded Annex-B fixture through the
-        # viewer's wasm session machine and platform adapter: every frame
-        # output, at the recorded dimensions, and closed by the adapter.
-        run: node clients/web/video-h264.browser.test.mjs
-
-      - name: control module browser boot (real wasm, one real control tick)
-        # A real browser imports the control module, instantiates the wasm,
-        # bootstraps the default profile, and runs one evaluate() tick.
-        run: node clients/web/control-runtime.browser.test.mjs
-
-      - name: viewer entrypoint boot contract (VID-04)
-        # A real browser loads the unmodified index.html + main.js: module
-        # evaluation must complete with no wasm-backed object constructed
-        # before wasm init, a good wasm load ends in live panels, and a
-        # failed wasm load degrades visibly without killing the viewer.
-        run: node clients/web/viewer-boot.browser.test.mjs
-
-      - name: browser snapshot-association tests (HUD-01)
-        run: node clients/web/snapshot-association.test.mjs
-
-      - name: browser camera calibration contract (HUD-02)
-        run: node clients/web/calibration.test.mjs
-
-      - name: browser turn-derivation tests (DYN-01)
-        run: node clients/web/turn-derivation.test.mjs
-
-      - name: feeder degraded-mode contract (wasm absent)
-        run: node clients/web/feeder-degraded.test.mjs
-
-      - name: browser wire-range identity bounds (GEO-68)
-        run: node clients/web/wire-bounds.test.mjs
-
-      - name: situation style resolution (shared with the Apple client)
-        run: node clients/web/situation-style.test.mjs
-
-      - name: situation camera controls (shared with the Apple client)
-        run: node clients/web/situation-camera.test.mjs
-
-      - name: situation ownship placement
-        run: node clients/web/situation-ownship.test.mjs
-
-      - name: situation ownship heading and track
-        # Heading is where the nose points and track is where the vehicle
-        # goes; a display that drew one and called it the other would
-        # invent an attitude nobody measured.
-        run: node clients/web/situation-motion.test.mjs
-
-      - name: situation ownship motion agrees across clients
-        # The iPad and the web client each derive the two directions in their
-        # own language. Neither would notice the other drifting, so both are
-        # held to one corpus of cases whose anchors come from geometry.
-        run: node clients/web/situation-motion.conformance.test.mjs
-
-      - name: operator control-feel mode selection
-        # A control that asks for a law the vehicle has not qualified is a
-        # control that always fails, so the offer follows the advertisement.
-        run: node clients/web/feel-mode.test.mjs
-
-      - name: Vendor the MapLibre GL JS renderer (pinned digest)
-        run: bash scripts/vendor-maplibre-web.sh
-
-      - name: situation map browser boot contract
-        # A real browser boots the map stage twice: with exported fixture
-        # assets it must reach the globe through the shared style at the
-        # Apple client's camera; without them it must state a typed reason
-        # instead of an empty map.
-        run: node clients/web/situation-map.browser.test.mjs
-
-      - name: geodetic fix decoding (ADR-0022)
-        run: node clients/web/geodetic-fix.test.mjs
 
       - name: Setup buf
         if: hashFiles('schemas/**/*.proto') != ''

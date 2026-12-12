@@ -3,11 +3,11 @@
 use std::time::Duration;
 
 use pilotage_adapter_api::{Disposition, VehicleAdapter};
-use pilotage_control_feel::{AxisDynamics, FeelMode, FlightFeelProfile};
-use pilotage_control_web::{
+use pilotage_control::{
     AuthorityEvent, AuthorityScope, ControlRuntime, DeviceStage, Mode, ProfileRuntime, RawSample,
     SessionState,
 };
+use pilotage_control_feel::{AxisDynamics, FeelMode, FlightFeelProfile};
 use pilotage_input::ProfileLayer;
 use pilotage_protocol::{ButtonEdge, ControlIntent, LogicalAxisId, LogicalButtonId, VehicleId};
 use serde::Deserialize;
@@ -89,7 +89,7 @@ fn radiomaster_sample(golden: &LegacyGolden) -> (RawSample, [u8; 32]) {
 
 fn typed_motion_frame(sample: &RawSample) -> pilotage_protocol::ScopedControlFrame {
     let mut runtime = ControlRuntime::new();
-    let profile = ProfileRuntime::compile(pilotage_control_web::DEFAULT_PROFILE_BYTES)
+    let profile = ProfileRuntime::compile(pilotage_control::DEFAULT_PROFILE_BYTES)
         .expect("linear flight profile");
     runtime.activate(profile);
     runtime.begin_session();

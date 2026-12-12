@@ -1,6 +1,6 @@
 //! Explicit identities shared by geometry fixtures.
 #![cfg(test)]
-use indicate_frames::{ClockDomain, ClockId, FrameId, FrameKind};
+use pilotage_camera_calibration::frames::{ClockDomain, ClockId, FrameId, FrameKind};
 
 pub(crate) fn clock(domain: ClockDomain) -> ClockId {
     ClockId::new(domain, u128::from(domain as u8) + 1).expect("fixture clock")

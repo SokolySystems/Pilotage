@@ -19,11 +19,6 @@ pub(crate) const NAME: &str = "geodetic-datum-codes";
 
 pub(crate) const DATUM: &str = "crates/pilotage-geo/src/datum.rs";
 pub(crate) const PROTO: &str = "schemas/pilotage/v1/telemetry.proto";
-pub(crate) const DECODER: &str = "clients/web/wire.js";
-/// The browser reads telemetry through the wasm decoder, not through
-/// wire.js: a field only the JavaScript decoder knows is a field the
-/// client never sees, and no decode error says so.
-pub(crate) const WASM_DECODER: &str = "clients/web-instruments/src/decode_envelope/groups.rs";
 pub(crate) const MAPPER: &str = "crates/pilotage-host-core/src/engine_actor/telemetry.rs";
 pub(crate) const ATTACHMENTS: &str = "adapters/aviate/src/adapter/sim_attachments.rs";
 pub(crate) const CAMERA: &str = "adapters/aviate/src/adapter/camera.rs";
@@ -35,8 +30,6 @@ pub(crate) const CI: &str = ".github/workflows/ci.yml";
 pub(crate) struct Sources {
     pub(crate) datum: String,
     pub(crate) proto: String,
-    pub(crate) decoder: String,
-    pub(crate) wasm_decoder: String,
     pub(crate) mapper: String,
     pub(crate) attachments: Option<String>,
     pub(crate) camera: Option<String>,
@@ -61,8 +54,6 @@ impl Sources {
         Ok(Self {
             datum: required(DATUM)?,
             proto: required(PROTO)?,
-            decoder: required(DECODER)?,
-            wasm_decoder: required(WASM_DECODER)?,
             mapper: required(MAPPER)?,
             attachments: optional(ATTACHMENTS),
             camera: optional(CAMERA),
@@ -84,19 +75,17 @@ pub(crate) fn check(root: &Path) -> Result<Vec<String>, XtaskError> {
 /// Every refusal for `sources`.
 pub(crate) fn refusals(sources: &Sources) -> Vec<String> {
     let mut out = Vec::new();
-    check_enum(sources, "HorizontalDatum", "horizontalDatum", &mut out);
-    check_enum(sources, "VerticalDatum", "verticalDatum", &mut out);
+    check_enum(sources, "HorizontalDatum", &mut out);
+    check_enum(sources, "VerticalDatum", &mut out);
     check_mapper(&sources.mapper, &mut out);
-    check_decoders(sources, &mut out);
     check_sim_lane(sources, &mut out);
     check_ci(&sources.ci, &mut out);
     out
 }
 
 /// The proto comment is the contract a reader implements from, so it must
-/// name every code the crate can produce, and the browser must refuse
-/// anything past the last one.
-fn check_enum(sources: &Sources, name: &str, decoder_name: &str, out: &mut Vec<String>) {
+/// name every code the crate can produce.
+fn check_enum(sources: &Sources, name: &str, out: &mut Vec<String>) {
     let top = highest_code(&sources.datum, name);
     if top < 1 {
         out.push(format!("FORBIDDEN: {name} declares no wire codes"));
@@ -109,11 +98,6 @@ fn check_enum(sources: &Sources, name: &str, decoder_name: &str, out: &mut Vec<S
                 "FORBIDDEN: telemetry.proto does not name {name} code {code}"
             ));
         }
-    }
-    if !sources.decoder.contains(&format!("{decoder_name} > {top}")) {
-        out.push(format!(
-            "FORBIDDEN: the browser must refuse a {name} code past {top}"
-        ));
     }
 }
 
@@ -241,39 +225,6 @@ fn casts_datum(mapper: &str) -> bool {
     })
 }
 
-fn check_decoders(sources: &Sources, out: &mut Vec<String>) {
-    require(
-        sources.decoder.contains("geodeticStamp.role !== 1"),
-        "the estimate lane must gate its fix on the estimate role",
-        out,
-    );
-    require(
-        sources
-            .wasm_decoder
-            .contains("SourceRole::OperationalEstimate"),
-        "the decoder the client runs must gate the estimate lane",
-        out,
-    );
-    for lane in ["geodetic", "geodetic_stamp"] {
-        require(
-            sources.wasm_decoder.contains(&format!("{lane},")),
-            &format!("the decoder the client runs must surface {lane}"),
-            out,
-        );
-    }
-    require(
-        sources.wasm_decoder.contains("fix.longitude_deg < 180.0"),
-        "the decoder the client runs must refuse an unnormalized longitude",
-        out,
-    );
-    // An origin is a u64; read as a Number it collapses past 2^53.
-    require(
-        sources.decoder.contains("firstBigVarint(f, 10)"),
-        "the local origin must decode through the 64-bit path",
-        out,
-    );
-}
-
 /// The Gazebo lane joins a sensor fix to the truth sample it belongs
 /// with, on the topic of the world the launcher started.
 fn check_sim_lane(sources: &Sources, out: &mut Vec<String>) {
@@ -303,19 +254,12 @@ fn check_sim_lane(sources: &Sources, out: &mut Vec<String>) {
     }
 }
 
-/// The guardrails hold only while CI runs them: the browser's geodetic
-/// test, and the guard runner that runs this guard.
+/// The guardrails hold only while CI runs the guard runner.
 fn check_ci(ci: &str, out: &mut Vec<String>) {
     let runs: Vec<&str> = ci
         .lines()
         .filter(|line| line.trim_start().starts_with("run:"))
         .collect();
-    require(
-        runs.iter()
-            .any(|line| line.contains("clients/web/geodetic-fix.test.mjs")),
-        "CI must run clients/web/geodetic-fix.test.mjs",
-        out,
-    );
     require(
         runs.iter().any(|line| line.contains("-- guards")),
         "CI must run the guards",

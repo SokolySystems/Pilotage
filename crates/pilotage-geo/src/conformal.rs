@@ -33,7 +33,7 @@
 //!
 //! SIM / NOT FOR FLIGHT.
 
-use indicate_frames::{
+use pilotage_camera_calibration::frames::{
     AngularVelocity, FrameId, FrameKind, ROTATION_NORM_TOLERANCE, Timestamp, Velocity,
 };
 

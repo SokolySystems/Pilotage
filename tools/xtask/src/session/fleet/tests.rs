@@ -161,17 +161,10 @@ fn the_fleet_manifest_carries_the_session_manifest_fields_per_vehicle() {
         }],
     };
     let value = serde_json::to_value(&manifest).expect("serializes");
-    let single: serde_json::Value = serde_json::from_str(&crate::readiness::session_manifest(
-        "127.0.0.1",
-        None,
-        4534,
-        &cert,
-    ))
-    .expect("session manifest parses");
     let entry = &value["sessions"][0];
-    for (key, expected) in single.as_object().expect("object") {
-        assert_eq!(&entry[key], expected, "{key}");
-    }
+    assert_eq!(entry["host"], "127.0.0.1");
+    assert_eq!(entry["port"], 4534);
+    assert_eq!(entry["certHash"], cert);
     assert_eq!(entry["name"], "px4-gz-rc_cessna-2");
     assert_eq!(entry["backend"], "px4-gz:rc_cessna");
     assert_eq!(entry.as_object().expect("object").len(), 5);

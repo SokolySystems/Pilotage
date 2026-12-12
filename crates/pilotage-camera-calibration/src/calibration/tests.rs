@@ -1,7 +1,7 @@
 //! Verification tests for the calibration contract.
 #![allow(clippy::expect_used, clippy::panic)]
 
-use indicate_frames::FrameKind;
+use crate::frames::FrameKind;
 
 use super::CameraCalibration;
 use super::error::CalibrationError;
