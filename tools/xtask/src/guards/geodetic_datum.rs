@@ -20,9 +20,6 @@ pub(crate) const NAME: &str = "geodetic-datum-codes";
 pub(crate) const DATUM: &str = "crates/pilotage-geo/src/datum.rs";
 pub(crate) const PROTO: &str = "schemas/pilotage/v1/telemetry.proto";
 pub(crate) const MAPPER: &str = "crates/pilotage-host-core/src/engine_actor/telemetry.rs";
-pub(crate) const ATTACHMENTS: &str = "adapters/aviate/src/adapter/sim_attachments.rs";
-pub(crate) const CAMERA: &str = "adapters/aviate/src/adapter/camera.rs";
-pub(crate) const LAUNCHER: &str = "tools/xtask/src/backend/aviate_gz.rs";
 pub(crate) const CI: &str = ".github/workflows/ci.yml";
 
 /// The sources the guard compares.
@@ -31,9 +28,6 @@ pub(crate) struct Sources {
     pub(crate) datum: String,
     pub(crate) proto: String,
     pub(crate) mapper: String,
-    pub(crate) attachments: Option<String>,
-    pub(crate) camera: Option<String>,
-    pub(crate) launcher: Option<String>,
     pub(crate) ci: String,
 }
 
@@ -50,14 +44,10 @@ impl Sources {
                 source,
             })
         };
-        let optional = |path: &str| std::fs::read_to_string(root.join(path)).ok();
         Ok(Self {
             datum: required(DATUM)?,
             proto: required(PROTO)?,
             mapper: required(MAPPER)?,
-            attachments: optional(ATTACHMENTS),
-            camera: optional(CAMERA),
-            launcher: optional(LAUNCHER),
             ci: required(CI)?,
         })
     }
@@ -78,7 +68,6 @@ pub(crate) fn refusals(sources: &Sources) -> Vec<String> {
     check_enum(sources, "HorizontalDatum", &mut out);
     check_enum(sources, "VerticalDatum", &mut out);
     check_mapper(&sources.mapper, &mut out);
-    check_sim_lane(sources, &mut out);
     check_ci(&sources.ci, &mut out);
     out
 }
@@ -223,35 +212,6 @@ fn casts_datum(mapper: &str) -> bool {
             || before.ends_with('.')
             || without_last.ends_with("vertical")
     })
-}
-
-/// The Gazebo lane joins a sensor fix to the truth sample it belongs
-/// with, on the topic of the world the launcher started.
-fn check_sim_lane(sources: &Sources, out: &mut Vec<String>) {
-    if let Some(attachments) = &sources.attachments {
-        require(
-            attachments.contains("sample.geodetic = self.paired_fix(sample.stamp)"),
-            "the truth sample must carry the fix the sensor paired with it",
-            out,
-        );
-        require(
-            attachments.contains("latest_cached().navsat"),
-            "the paired fix must come from the sensor cache",
-            out,
-        );
-    }
-    if let (Some(camera), Some(launcher)) = (&sources.camera, &sources.launcher) {
-        require(
-            camera.contains("sensor/navsat_sensor/navsat"),
-            "the sensor topic must name the model's navsat sensor",
-            out,
-        );
-        require(
-            camera.contains("PILOTAGE_GZ_WORLD") && launcher.contains("PILOTAGE_GZ_WORLD"),
-            "the launcher and the reader must agree on the world name",
-            out,
-        );
-    }
 }
 
 /// The guardrails hold only while CI runs the guard runner.

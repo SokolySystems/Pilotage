@@ -144,12 +144,6 @@ jobs:
           cargo check -p pilotage-durable-storage --tests --target wasm32-unknown-unknown
           cargo check -p flight-tune --target wasm32-unknown-unknown
 
-      - name: SituationView conformance corpus
-        run: cargo test -p pilotage-situation-view --test corpus
-
-      - name: SituationView dependency boundary
-        run: bash scripts/check-situation-view-boundary.sh
-
       - name: cargo doc
         env:
           RUSTDOCFLAGS: "-D missing_docs -D rustdoc::broken_intra_doc_links"
@@ -157,15 +151,6 @@ jobs:
 
       - name: cargo build --release
         run: cargo build --release
-
-      - name: X-Plane weather transaction state
-        run: bash scripts/check-xplane-weather-state.sh
-
-      - name: X-Plane weather clear protocol
-        run: python3 scripts/test-xplane-weather-clear.py
-
-      - name: X-Plane reset order
-        run: bash scripts/test-reset-xplane-order.sh
 
       - name: certification-claim guard (AIR-03)
         # Fail on any tracked doc/UI artifact that asserts a certification,
@@ -179,17 +164,9 @@ jobs:
           -p pilotage-ingress
           --target thumbv7em-none-eabihf
 
-      - name: geospatial contract (SVS-01)
-        # Datum discipline, coherence, view/projection, availability, and the
-        # fail-closed versioned ABI for synthetic vision and conformal HUD.
+      - name: geospatial datum contract
+        # Datum-explicit coordinates, vertical datum declarations, and fail-closed normalization.
         run: cargo test -p pilotage-geo
-
-      - name: database package integrity (SVS-02)
-        # Signed, provenance-preserving, atomically activated aeronautical
-        # database packages: one-byte mutation fails tile/package verification,
-        # interrupted update yields the prior package or none, and trust-root,
-        # rollback, expiry, coverage, and datum rules fail closed.
-        run: cargo test -p pilotage-svs-db
 
       - name: Setup buf
         if: hashFiles('schemas/**/*.proto') != ''

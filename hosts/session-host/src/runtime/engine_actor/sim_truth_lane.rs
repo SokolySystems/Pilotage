@@ -45,8 +45,8 @@ pub(super) struct TruthTracker {
     epoch: u32,
     sequence: u32,
     last_time_usec: Option<u64>,
-    /// The world model's frame at the first fix of this epoch.
-    origin: Option<pilotage_world::LocalTangentPlane>,
+    /// The local tangent plane at the first fix of this epoch.
+    origin: Option<world_core::LocalTangentPlane>,
     latest: Option<(SimTruthSample, Instant)>,
 }
 
@@ -79,15 +79,18 @@ impl TruthTracker {
         let latitude_deg = f64::from(lat_e7) * 1e-7;
         let longitude_deg = f64::from(lon_e7) * 1e-7;
         let altitude_m = f64::from(alt_mm) * 1e-3;
-        let plane = match self.origin {
-            Some(plane) => plane,
-            None => match pilotage_world::local_plane(latitude_deg, longitude_deg, altitude_m) {
-                Ok(plane) => *self.origin.insert(plane),
-                // A position the world model refuses carries no truth.
-                Err(_) => return,
-            },
-        };
-        let Ok(offset) = plane.to_ned(pilotage_world::world_position(
+        let plane =
+            match self.origin {
+                Some(plane) => plane,
+                None => match world_core::LocalTangentPlane::new(
+                    world_core::GeodeticPosition::wgs84(latitude_deg, longitude_deg, altitude_m),
+                ) {
+                    Ok(plane) => *self.origin.insert(plane),
+                    // A position the world model refuses carries no truth.
+                    Err(_) => return,
+                },
+            };
+        let Ok(offset) = plane.to_ned(world_core::GeodeticPosition::wgs84(
             latitude_deg,
             longitude_deg,
             altitude_m,

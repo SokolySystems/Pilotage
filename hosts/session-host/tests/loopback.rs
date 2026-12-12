@@ -262,7 +262,6 @@ async fn start_sim_compat_host() -> runtime::RunningHost {
             network: runtime::NetworkOptions::default(),
             legacy_compatibility: true,
             mission: None,
-            sim_camera_port: None,
         },
     )
     .await

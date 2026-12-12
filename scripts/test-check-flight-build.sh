@@ -21,8 +21,6 @@ fi
 # Every simulation-only crate in the workspace must appear in the pattern.
 # The list is the crates that exist to drive, watch or tune a simulator.
 required=(
-    pilotage-adapter-gazebo
-    pilotage-sim-video
     pilotage-adapter-reference
     aviate-xil-contract
     aviate-xil-shm

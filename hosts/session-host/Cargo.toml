@@ -20,16 +20,13 @@ pilotage-authority = { workspace = true }
 pilotage-adapter-api = { workspace = true }
 pilotage-control-feel = { workspace = true }
 pilotage-adapter-reference = { workspace = true, optional = true }
-pilotage-adapter-gazebo = { workspace = true, optional = true }
-pilotage-sim-video = { workspace = true, optional = true }
-pilotage-adapter-sim-multicopter = { workspace = true, optional = true }
 pilotage-mavlink = { workspace = true, optional = true, features = ["net"] }
-pilotage-world = { workspace = true }
 pilotage-adapter-aviate = { workspace = true, features = ["net"] }
 pilotage-adapter-px4 = { workspace = true }
 pilotage-adapter-ardupilot = { workspace = true }
 pilotage-adapter-betaflight = { workspace = true }
 pilotage-mission = { workspace = true }
+world-core = { workspace = true }
 pilotage-decision = { workspace = true, features = ["http"] }
 pilotage-coordination = { workspace = true }
 pilotage-client-link = { workspace = true }
@@ -65,17 +62,12 @@ default = ["sim"]
 # discovery, never by build variants (ADR-0026).
 sim = [
     "dep:pilotage-adapter-reference",
-    "dep:pilotage-adapter-gazebo",
-    "dep:pilotage-sim-video",
-    "dep:pilotage-adapter-sim-multicopter",
     "dep:pilotage-mavlink",
     "pilotage-adapter-aviate/sim",
-    "pilotage-adapter-px4/sim",
 ]
 
 [dev-dependencies]
 pilotage-adapter-reference.workspace = true
-pilotage-adapter-sim-multicopter.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 wtransport = { workspace = true, features = ["dangerous-configuration", "quinn"] }
 

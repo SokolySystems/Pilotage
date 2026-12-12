@@ -68,20 +68,11 @@ impl AviateAdapter {
             uplink,
             control_feel_profiles,
             control_feel_changed,
-            #[cfg(feature = "net")]
-            frames,
-            camera_bridge,
-            navsat_join_failures,
-            pointing,
-            #[cfg(feature = "net")]
-            _frame_forwarder,
             arm,
             arm_incarnation,
             clock,
             started_at,
             last_reset,
-            #[cfg(feature = "sim")]
-            view_publish_failed,
             link_loss_policy,
             reset_latch,
             fixed_wing,
@@ -89,12 +80,6 @@ impl AviateAdapter {
             reset_spawns,
         } = self;
         refuse(truth.is_some(), "a simulation-truth mapping")?;
-        refuse(camera_bridge.is_some(), "a camera producer link")?;
-        refuse(pointing.is_some(), "the pointing of a camera producer")?;
-        #[cfg(feature = "net")]
-        refuse(frames.is_some(), "a video frame receiver")?;
-        #[cfg(feature = "net")]
-        refuse(_frame_forwarder.is_some(), "a video frame task")?;
         let clock = clock.host_set().ok_or(AviateAdapterError::NotCopyable {
             part: "the process clock",
         })?;
@@ -109,20 +94,11 @@ impl AviateAdapter {
             uplink: uplink.as_ref().map(FlightUplink::try_clone).transpose()?,
             control_feel_profiles: control_feel_profiles.clone(),
             control_feel_changed: *control_feel_changed,
-            #[cfg(feature = "net")]
-            frames: None,
-            camera_bridge: None,
-            navsat_join_failures: *navsat_join_failures,
-            pointing: None,
-            #[cfg(feature = "net")]
-            _frame_forwarder: None,
             arm: *arm,
             arm_incarnation: *arm_incarnation,
             clock,
             started_at: *started_at,
             last_reset: *last_reset,
-            #[cfg(feature = "sim")]
-            view_publish_failed: *view_publish_failed,
             link_loss_policy: link_loss_policy.clone(),
             reset_latch: *reset_latch,
             fixed_wing: *fixed_wing,

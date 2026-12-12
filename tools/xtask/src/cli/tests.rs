@@ -29,33 +29,24 @@ fn sim_defaults_are_the_documented_ones() {
 fn help_groups_each_command_once_and_matches_parser_defaults() {
     let sim_heading = "  sim [options]\n";
     let reset_heading = "  reset [options]\n";
-    let handshake_heading = "  handshake [options]\n";
     let affected_heading = "  affected --base <ref>\n";
     let help_heading = "  help\n";
 
-    for heading in [
-        sim_heading,
-        reset_heading,
-        handshake_heading,
-        affected_heading,
-        help_heading,
-    ] {
+    for heading in [sim_heading, reset_heading, affected_heading, help_heading] {
         assert_eq!(USAGE.matches(heading).count(), 1, "heading {heading:?}");
     }
 
     let sim_start = USAGE.find(sim_heading).expect("sim heading");
     let reset_start = USAGE.find(reset_heading).expect("reset heading");
-    let handshake_start = USAGE.find(handshake_heading).expect("handshake heading");
-    let help_start = USAGE.find(help_heading).expect("help heading");
     let affected_start = USAGE.find(affected_heading).expect("affected heading");
-    assert!(sim_start < reset_start && reset_start < handshake_start);
-    assert!(handshake_start < affected_start && affected_start < help_start);
+    let help_start = USAGE.find(help_heading).expect("help heading");
+    assert!(sim_start < reset_start);
+    assert!(reset_start < affected_start && affected_start < help_start);
 
     let sim_help = &USAGE[sim_start..reset_start];
     assert!(sim_help.contains("aviate-gz (alias aviate, default)"));
-    assert!(sim_help.contains("px4-xplane"));
+    assert!(sim_help.contains("px4-gz (alias px4)"));
     assert!(sim_help.contains("ardupilot-sitl"));
-    assert!(sim_help.contains("betaflight-sitl"));
     assert!(sim_help.contains("simulation (default)"));
     assert!(sim_help.contains("default: 4433"));
     assert!(sim_help.contains("default: 8080"));
@@ -64,36 +55,10 @@ fn help_groups_each_command_once_and_matches_parser_defaults() {
     assert!(sim_help.contains("--lan"));
     assert!(sim_help.contains("--instance <n>"));
 
-    let reset_help = &USAGE[reset_start..handshake_start];
+    let reset_help = &USAGE[reset_start..affected_start];
     assert!(reset_help.contains("--fc <name>"));
     assert!(reset_help.contains("default: aviate"));
     assert!(!reset_help.contains("--profile"));
-
-    let handshake_help = &USAGE[handshake_start..help_start];
-    assert!(handshake_help.contains("--out-dir <dir>"));
-    assert!(handshake_help.contains("target/xtask-sim"));
-}
-
-#[test]
-fn handshake_out_dir_parses_and_malformed_flags_fail_closed() {
-    assert_eq!(
-        parse_args(&args(&["handshake"])).expect("default handshake parses"),
-        Command::Handshake(std::path::PathBuf::from("target/xtask-sim"))
-    );
-    assert_eq!(
-        parse_args(&args(&["handshake", "--out-dir", "/tmp/attempt"]))
-            .expect("explicit out-dir parses"),
-        Command::Handshake(std::path::PathBuf::from("/tmp/attempt"))
-    );
-    for malformed in [
-        args(&["handshake", "--out-dir"]),
-        args(&["handshake", "--dir", "/tmp/attempt"]),
-    ] {
-        assert!(matches!(
-            parse_args(&malformed),
-            Err(XtaskError::Usage { .. })
-        ));
-    }
 }
 
 #[test]
@@ -244,7 +209,7 @@ fn fleet_takes_one_vehicle_per_flag_and_documented_defaults() {
     assert!(!fleet.open, "a fleet opens no tabs by default");
     assert_eq!(
         fleet.site,
-        pilotage_world::N51,
+        crate::site::N51,
         "a fleet stands on N51 by default"
     );
     assert!(USAGE.contains("  fleet --vehicle <backend>[:<model>]"));
@@ -349,43 +314,4 @@ fn ready_timeout_defaults_to_180_s_and_is_settable_on_sim_and_fleet() {
         );
     }
     assert!(USAGE.contains("--ready-timeout <s>"));
-}
-
-#[test]
-fn mission_defaults_to_the_landmark_fleet_and_parses_its_flags() {
-    let Command::Mission(mission) = parse_args(&args(&["mission"])).expect("parses") else {
-        panic!("expected mission");
-    };
-    assert_eq!(
-        mission.plan,
-        std::path::PathBuf::from(super::DEFAULT_MISSION_PLAN)
-    );
-    assert_eq!(mission.decision, None);
-    assert!(!mission.no_fault);
-    assert_eq!(mission.ready_timeout_s, 60);
-    let Command::Mission(mission) = parse_args(&args(&[
-        "mission",
-        "--plan",
-        "/tmp/fleet.json",
-        "--decision",
-        "http://127.0.0.1:8761/v1/systemone",
-        "--decision-every",
-        "8",
-        "--no-fault",
-        "--instruction-model",
-        "http://127.0.0.1:8761/v1/chat/completions",
-    ]))
-    .expect("parses") else {
-        panic!("expected mission");
-    };
-    assert_eq!(mission.plan, std::path::PathBuf::from("/tmp/fleet.json"));
-    assert_eq!(mission.decision_every_s, Some(8.0));
-    assert!(mission.no_fault);
-    assert_eq!(
-        mission.instruction_model.as_deref(),
-        Some("http://127.0.0.1:8761/v1/chat/completions")
-    );
-    assert!(parse_args(&args(&["mission", "--decision-every", "0"])).is_err());
-    assert!(parse_args(&args(&["mission", "--fleet"])).is_err());
-    assert_eq!(USAGE.matches("  mission [options]\n").count(), 1);
 }

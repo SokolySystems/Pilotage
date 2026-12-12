@@ -11,12 +11,10 @@ mod conflicts;
 mod error;
 mod guards;
 mod log_archive;
-mod mission;
 mod output;
 mod process;
 mod readiness;
 mod session;
-mod sim_terrain;
 mod site;
 mod viewer_server;
 
@@ -45,14 +43,11 @@ fn run(args: &[String]) -> Result<(), error::XtaskError> {
             Ok(())
         }
         Command::Reset { fc, instance } => session::run_reset(&fc, instance),
-        Command::Handshake(out_dir) => session::run_handshake(&out_dir),
         Command::Guards => guards::run_guards(&session::repo_root()?),
         Command::Affected { base } => affected::run_affected(&base),
         Command::ServeViewer(serve) => viewer_server::run_serve_viewer(&serve),
-        Command::BuildSimTerrain => sim_terrain::run_build_sim_terrain(&session::repo_root()?),
         Command::Sim(sim) => run_supervised(session::run_sim(&sim)),
         Command::Fleet(fleet) => run_supervised(session::fleet::run_fleet(&fleet)),
-        Command::Mission(mission) => run_supervised(mission::run_mission(&mission)),
     }
 }
 

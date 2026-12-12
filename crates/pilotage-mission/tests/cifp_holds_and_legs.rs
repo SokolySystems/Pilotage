@@ -11,13 +11,12 @@ use navigate_geodesy::NedOffset;
 use navigate_geodesy::wgs84::tangent_plane;
 use navigate_route::SequenceReason;
 use pilotage_mission::{
-    ExecutionTarget, HoldStage, MissionBuildError, MissionConfig, MissionEngine, MissionEvent,
-    OwnshipSample, OwnshipSource, PlannedAltitude, PlannedCourseReference, PlannedHold,
-    PlannedHoldLength, PlannedPath, PlannedWaypoint, TruthRole, WaypointPlan, WaypointTurn,
-    WaypointTurnDirection, true_airspeed_for,
+    ExecutionTarget, HoldStage, MagneticEpoch, MissionBuildError, MissionConfig, MissionEngine,
+    MissionEvent, OwnshipSample, OwnshipSource, PlannedAltitude, PlannedCourseReference,
+    PlannedHold, PlannedHoldLength, PlannedPath, PlannedWaypoint, TruthRole, WaypointPlan,
+    WaypointTurn, WaypointTurnDirection, true_airspeed_for,
 };
 use pilotage_protocol::{ControlAction, ControlIntent, VehicleClass};
-use pilotage_world::MagneticEpoch;
 
 const CLOCK: ClockDomainId = ClockDomainId::new(13);
 const STEP_NANOS: u64 = 100_000_000;

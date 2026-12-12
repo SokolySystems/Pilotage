@@ -7,8 +7,6 @@ use std::collections::BTreeMap;
 use pilotage_control_feel::{FlightFeelProfile, ValidatedFlightFeelProfile};
 use pilotage_protocol::VehicleId;
 
-#[cfg(feature = "sim")]
-use super::super::camera;
 use super::super::{
     AviateAdapter, AviateProfile, AviateTruth, control_feel::ControlFeelProfiles,
     sources::bind_sources,
@@ -153,10 +151,6 @@ impl AviateAdapter {
                 }
             }
         };
-        #[cfg(feature = "sim")]
-        let (frames, camera_bridge, frame_forwarder) = camera::spawn_camera_bridge().await;
-        #[cfg(not(feature = "sim"))]
-        let (frames, camera_bridge, frame_forwarder) = super::super::no_camera();
         Ok(Self {
             vehicle,
             profile,
@@ -165,29 +159,11 @@ impl AviateAdapter {
             uplink,
             control_feel_profiles: Some(control_feel_profiles),
             control_feel_changed: false,
-            frames,
-            navsat_join_failures: 0,
-            // A flight vehicle's gimbal is a real device on its own link,
-            // not a rendered view, so the pointing attachment exists only
-            // in a simulation build — and only for the producer that
-            // actually renders a payload view. A Gazebo session has a
-            // camera but no gimbal behind it: advertising the scope
-            // there is a control surface with nothing on the other end.
-            #[cfg(feature = "sim")]
-            pointing: (camera_bridge.is_some()
-                && camera::camera_mode() == camera::CameraMode::XPlanePlugin)
-                .then(super::super::pointing::PointingState::default),
-            #[cfg(not(feature = "sim"))]
-            pointing: None,
-            camera_bridge,
-            _frame_forwarder: frame_forwarder,
             arm: None,
             arm_incarnation,
             clock: crate::clock::AdapterClock::System,
             started_at: web_time::Instant::now(),
             last_reset: None,
-            #[cfg(feature = "sim")]
-            view_publish_failed: false,
             reset_latch: None,
             fixed_wing: super::super::fixed_wing::FixedWingSettings::default(),
             #[cfg(test)]

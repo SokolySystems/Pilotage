@@ -137,6 +137,6 @@ pub enum MissionBuildError {
         index: usize,
         /// Underlying geomagnetic model error.
         #[source]
-        source: Box<pilotage_world::WorldError>,
+        source: Box<crate::GeomagneticError>,
     },
 }

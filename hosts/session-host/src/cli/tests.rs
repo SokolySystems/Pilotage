@@ -17,13 +17,6 @@ fn explicit_port_parses() {
 }
 
 #[test]
-fn gazebo_adapter_parses() {
-    let args = vec!["--adapter".to_owned(), "gazebo".to_owned()];
-    let parsed = parse_args(&args).expect("gazebo adapter parses");
-    assert_eq!(parsed.adapter, AdapterKind::Gazebo);
-}
-
-#[test]
 fn reference_adapter_parses() {
     let args = vec!["--adapter".to_owned(), "reference".to_owned()];
     let parsed = parse_args(&args).expect("reference adapter parses");
@@ -102,13 +95,6 @@ fn dji_adapter_parses() {
     let args = vec!["--adapter".to_owned(), "dji".to_owned()];
     let parsed = parse_args(&args);
     assert!(matches!(parsed, Ok(value) if value.adapter == AdapterKind::Dji));
-}
-
-#[test]
-fn sim_multicopter_adapter_parses() {
-    let args = vec!["--adapter".to_owned(), "sim-multicopter".to_owned()];
-    let parsed = parse_args(&args);
-    assert!(matches!(parsed, Ok(value) if value.adapter == AdapterKind::SimMulticopter));
 }
 
 #[test]

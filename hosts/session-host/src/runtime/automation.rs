@@ -11,8 +11,6 @@
 //! drains out behind the actor.
 
 mod rig;
-#[cfg(feature = "sim")]
-mod sim_multicopter_rig;
 mod task;
 
 pub use rig::{MissionRig, Participant, TelemetryObserver};
@@ -32,8 +30,6 @@ use crate::mission_navdata;
 use crate::runtime::engine_actor::ToEngine;
 use crate::runtime::registry::OUTBOUND_QUEUE_CAPACITY;
 use crate::runtime::{MissionOptions, MissionPlanRequest};
-#[cfg(feature = "sim")]
-pub use sim_multicopter_rig::{SurveyRuns, spawn_sim_multicopter_rig, spawn_sim_multicopter_runs};
 
 // The mission principal's client key, `u64::MAX`: the accept loop
 // allocates keys from zero with a `fetch_add`, so it can only collide
@@ -121,26 +117,25 @@ pub(crate) mod plans {
     }
 }
 
-/// Proves the plan builds and logs its record — all at startup, so a bad
-/// route, store, or area fails the host before it listens. A route loads
-/// the navdata and logs the ADR-0030 pack-for-flight record; a survey
-/// logs the lines it plans.
+/// [`prepare_plan`] wrapper for hosts whose `sim` rig builds plans directly.
 ///
 /// # Errors
 ///
 /// [`HostError::MissionNavdata`] when the snapshot cannot be loaded;
 /// [`HostError::MissionBuild`] when the plan does not build.
+#[cfg(feature = "sim")]
 pub(crate) fn prepare(options: &MissionOptions) -> Result<MissionPlan, HostError> {
     prepare_for(options, false)
 }
 
-/// [`prepare`] for a host whose adapter states the flight controller's
-/// readiness to arm (the Aviate adapter): its mission arms when the
-/// vehicle is ready.
+/// Builds a mission plan for a host, optionally deferring arming for an
+/// adapter that states flight-controller readiness to arm (the Aviate
+/// adapter): its mission arms when the vehicle is ready.
 ///
 /// # Errors
 ///
-/// As [`prepare`].
+/// [`HostError::MissionNavdata`] when the snapshot cannot be loaded;
+/// [`HostError::MissionBuild`] when the plan does not build.
 pub(crate) fn prepare_for(
     options: &MissionOptions,
     vehicle_states_readiness: bool,

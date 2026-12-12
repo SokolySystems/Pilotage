@@ -1,8 +1,8 @@
 //! A Betaflight SITL quad flown by a Pilotage client through the real host.
 //!
 //! Ignored by default. It needs `betaflight_SITL.elf` provisioned with
-//! `sim/betaflight/sitl.cli` and `pilotage-multirotor-fdm` closing its
-//! loop (`cargo xtask sim betaflight-sitl` brings both up), then:
+//! `sim/betaflight/sitl.cli` and a Betaflight SITL FDM plant (e.g. via
+//! `SokolySystems/Simulate`), then:
 //!
 //! ```text
 //! PILOTAGE_BETAFLIGHT_SITL=1 PILOTAGE_BETAFLIGHT_PROFILE=simulation \

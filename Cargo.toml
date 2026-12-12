@@ -1,7 +1,6 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/pilotage-navdata-cycle",
     "crates/pilotage-protocol",
     "crates/pilotage-decision",
     "crates/pilotage-client-link",
@@ -16,24 +15,14 @@ members = [
     "crates/pilotage-mavlink",
     "crates/pilotage-mavlink-framing",
     "crates/pilotage-msp",
-    "sim/multirotor-fdm",
     "crates/pilotage-conformance",
-    "crates/pilotage-situation-view",
-    "crates/pilotage-airspace-view",
-    "crates/pilotage-navdata-tiles",
     "crates/pilotage-calibration-id",
     "crates/pilotage-camera-calibration",
     "crates/pilotage-geo",
-    "crates/pilotage-svs-db",
-    "crates/pilotage-svs-build",
-    "crates/pilotage-terrain-build",
-    "crates/pilotage-terrain-query",
-    "crates/pilotage-world",
     "crates/pilotage-mission",
     "crates/pilotage-mission-core",
     "crates/pilotage-client-session",
     "crates/pilotage-trial",
-    "crates/pilotage-xplane-trial",
     "crates/pilotage-control",
     "crates/pilotage-control-feel",
     "crates/pilotage-flight-uplink",
@@ -50,7 +39,6 @@ members = [
     "tools/hid-probe",
     "tools/flight-tune",
     "tools/flight-tune-campaign",
-    "tools/flight-tune-xplane",
     "tools/flight-tune-aviate",
     "tools/intent-pilot",
     "tools/mission-operator",
@@ -58,9 +46,6 @@ members = [
     "tools/loopback-probe",
     "tools/xtask",
     "hosts/session-host",
-    "adapters/gazebo",
-    "adapters/sim-video",
-    "adapters/sim-multicopter",
     "crates/pilotage-aircraft",
     "crates/pilotage-host-core",
 ]
@@ -93,11 +78,8 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 thiserror = { version = "2.0.18", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.150", features = ["float_roundtrip"] }
-png = "0.18.1"
-rusqlite = { version = "0.40.2", default-features = false, features = ["bundled", "serialize"] }
 prost = "0.14.4"
 prost-build = "0.14.4"
-flate2 = "1.1.9"
 libm = "0.2.16"
 libc = "0.2.177"
 hidapi = "2.6.6"
@@ -108,9 +90,7 @@ wtransport = "0.7.1"
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
 sha2 = "0.10.9"
-toml = "1.1.4"
 rustix = { version = "=1.1.4", features = ["fs"] }
-ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 pilotage-timing = { path = "crates/pilotage-timing" }
 pilotage-protocol = { path = "crates/pilotage-protocol" }
 pilotage-client-session = { path = "crates/pilotage-client-session" }
@@ -123,15 +103,10 @@ pilotage-adapter-api = { path = "crates/pilotage-adapter-api" }
 pilotage-mavlink = { path = "crates/pilotage-mavlink", default-features = false }
 pilotage-mavlink-framing = { path = "crates/pilotage-mavlink-framing" }
 pilotage-msp = { path = "crates/pilotage-msp" }
-pilotage-airspace-view = { path = "crates/pilotage-airspace-view" }
 pilotage-calibration-id = { path = "crates/pilotage-calibration-id" }
 pilotage-camera-calibration = { path = "crates/pilotage-camera-calibration" }
 pilotage-geo = { path = "crates/pilotage-geo" }
-pilotage-svs-db = { path = "crates/pilotage-svs-db" }
 pilotage-adapter-reference = { path = "adapters/reference-headless" }
-pilotage-adapter-gazebo = { path = "adapters/gazebo" }
-pilotage-sim-video = { path = "adapters/sim-video" }
-pilotage-adapter-sim-multicopter = { path = "adapters/sim-multicopter" }
 pilotage-adapter-aviate = { path = "adapters/aviate", default-features = false }
 pilotage-adapter-px4 = { path = "adapters/px4", default-features = false }
 pilotage-adapter-ardupilot = { path = "adapters/ardupilot" }
@@ -145,20 +120,20 @@ pilotage-decision = { path = "crates/pilotage-decision" }
 pilotage-client-link = { path = "crates/pilotage-client-link" }
 pilotage-coordination = { path = "crates/pilotage-coordination" }
 pilotage-trial = { path = "crates/pilotage-trial" }
-pilotage-xplane-trial = { path = "crates/pilotage-xplane-trial" }
 pilotage-control-feel = { path = "crates/pilotage-control-feel" }
 pilotage-flight-uplink = { path = "crates/pilotage-flight-uplink" }
 pilotage-flight-quality = { path = "crates/pilotage-flight-quality" }
 pilotage-durable-storage = { path = "crates/pilotage-durable-storage" }
 pilotage-tuning-feedback = { path = "crates/pilotage-tuning-feedback" }
-pilotage-terrain-query = { path = "crates/pilotage-terrain-query" }
+# Canonical non-moving aeronautical baseline (SokolySystems/Flightbag):
+# aerodrome/runway index, airspace volumes, and EGM96 geoid.
+flightbag-core = { git = "https://github.com/SokolySystems/Flightbag", rev = "615443658704156eb2c008a9a0b38ac25c4e7bea" }
+flightbag-airports = { git = "https://github.com/SokolySystems/Flightbag", rev = "615443658704156eb2c008a9a0b38ac25c4e7bea" }
 # The shared world model (SokolySystems/world): every crate of that workspace
-# is pinned to the identical rev so geodesy, gravity, atmosphere, and the
-# magnetic field come from one release.
+# is pinned to the identical rev so geodesy and the magnetic field come from
+# one release.
 world-core = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
 world-geomag = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
-world-atmosphere = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
-pilotage-world = { path = "crates/pilotage-world", default-features = false }
 flight-tune = { path = "tools/flight-tune" }
 
 [workspace.lints.rust]

@@ -27,10 +27,6 @@ impl Fixture {
             "adapter/control.rs",
             "const RESET_CLEAR_DEADBAND: f32 = 0.05;\n",
         );
-        fixture.write(
-            "adapter/pointing.rs",
-            "pub(crate) const MAX_YAW_RATE_RPS: f32 = 0.8;\n",
-        );
         fixture
     }
 

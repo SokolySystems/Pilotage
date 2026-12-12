@@ -1,16 +1,10 @@
-//! Argument parsing for the xtask entry point: `sim`, `fleet`, `mission`, `reset`,
-//! `handshake`, `affected`, `guards`, `serve-viewer`, `build-sim-terrain`,
-//! `help`.
+//! Argument parsing for the xtask entry point: `sim`, `fleet`, `reset`,
+//! `affected`, `guards`, `serve-viewer`, `help`.
 
 use crate::error::XtaskError;
 
-mod mission;
 mod profile;
 mod sim;
-#[cfg(test)]
-pub(crate) use mission::DEFAULT_PLAN as DEFAULT_MISSION_PLAN;
-pub use mission::MissionArgs;
-use mission::parse_mission;
 pub use profile::Profile;
 mod usage;
 use sim::parse_sim;
@@ -78,9 +72,6 @@ pub enum Command {
     Sim(SimArgs),
     /// Launch one session per vehicle and supervise them all.
     Fleet(FleetArgs),
-    /// Launch a mission fleet of simulated aircraft under section and
-    /// command leads, and supervise it.
-    Mission(MissionArgs),
     /// Reset the running simulation world and FC of the named backend.
     Reset {
         /// The backend.
@@ -88,8 +79,6 @@ pub enum Command {
         /// The simulator instance to reset.
         instance: u16,
     },
-    /// Produce the Alia X-Plane runtime handshake into a directory.
-    Handshake(std::path::PathBuf),
     /// Run every guard pair the repository declares.
     Guards,
     /// Classify which CI matrix halves a diff against a base can reach.
@@ -99,8 +88,6 @@ pub enum Command {
     },
     /// Serve a directory to the browser viewer.
     ServeViewer(crate::viewer_server::ServeViewerArgs),
-    /// Fetch and pack every site's simulator terrain.
-    BuildSimTerrain,
     /// Print usage.
     Help,
 }
@@ -119,12 +106,10 @@ pub fn parse_args(args: &[String]) -> Result<Command, XtaskError> {
     match command.as_str() {
         "sim" => Ok(Command::Sim(parse_sim(rest)?)),
         "fleet" => Ok(Command::Fleet(parse_fleet(rest)?)),
-        "mission" => Ok(Command::Mission(parse_mission(rest)?)),
         "reset" => {
             let (fc, instance) = parse_reset(rest)?;
             Ok(Command::Reset { fc, instance })
         }
-        "handshake" => Ok(Command::Handshake(parse_handshake(rest)?)),
         "guards" => without_arguments(rest, "guards", Command::Guards),
         "affected" => Ok(Command::Affected {
             base: parse_affected(rest)?,
@@ -132,13 +117,10 @@ pub fn parse_args(args: &[String]) -> Result<Command, XtaskError> {
         "serve-viewer" => Ok(Command::ServeViewer(crate::viewer_server::parse_args(
             rest,
         )?)),
-        "build-sim-terrain" => {
-            without_arguments(rest, "build-sim-terrain", Command::BuildSimTerrain)
-        }
         "help" | "--help" | "-h" => Ok(Command::Help),
         other => Err(XtaskError::Usage {
             message: format!(
-                "unknown command {other:?} (expected sim, fleet, mission, reset, handshake, affected, guards, serve-viewer, build-sim-terrain, or help)"
+                "unknown command {other:?} (expected sim, fleet, reset, affected, guards, serve-viewer, or help)"
             ),
         }),
     }
@@ -152,29 +134,6 @@ fn without_arguments(rest: &[String], name: &str, command: Command) -> Result<Co
         }),
         None => Ok(command),
     }
-}
-
-fn parse_handshake(args: &[String]) -> Result<std::path::PathBuf, XtaskError> {
-    let mut out_dir = std::path::PathBuf::from(crate::session::SESSION_DIR);
-    let mut iter = args.iter();
-    while let Some(arg) = iter.next() {
-        match arg.as_str() {
-            "--out-dir" => {
-                out_dir =
-                    std::path::PathBuf::from(iter.next().ok_or_else(|| XtaskError::Usage {
-                        message: "--out-dir requires a value".to_owned(),
-                    })?);
-            }
-            other => {
-                return Err(XtaskError::Usage {
-                    message: format!(
-                        "unknown handshake argument {other:?} (expected --out-dir <dir>)"
-                    ),
-                });
-            }
-        }
-    }
-    Ok(out_dir)
 }
 
 fn parse_affected(args: &[String]) -> Result<String, XtaskError> {

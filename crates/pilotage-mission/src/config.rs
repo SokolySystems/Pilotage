@@ -273,7 +273,7 @@ pub struct MissionConfig {
     /// Fixed geomagnetic epoch used to resolve magnetic (`P4`) courses to
     /// true north at plan build via WMM2025. Default none (magnetic
     /// courses are refused until an epoch is supplied).
-    pub magnetic_epoch: Option<pilotage_world::MagneticEpoch>,
+    pub magnetic_epoch: Option<crate::MagneticEpoch>,
 }
 
 impl MissionConfig {

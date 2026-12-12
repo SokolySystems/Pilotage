@@ -9,24 +9,15 @@ publish = false
 workspace = true
 
 [dependencies]
-navigate-contract = { workspace = true }
-pilotage-client-session = { workspace = true }
-pilotage-coordination = { workspace = true }
-pilotage-mission = { workspace = true }
-pilotage-protocol = { workspace = true }
-pilotage-trial = { workspace = true }
-pilotage-world = { workspace = true }
-rusqlite = { workspace = true }
-pilotage-xplane-trial = { workspace = true }
+flightbag-airports = { workspace = true }
+flightbag-core = { workspace = true }
+libm = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-sha2 = { workspace = true }
 thiserror = { workspace = true }
-toml = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "signal", "sync", "time"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+world-core = { workspace = true }
 
 [dev-dependencies]
-pilotage-terrain-query = { workspace = true }
-png = { workspace = true }

@@ -25,33 +25,32 @@ fn each_aviate_backend_names_its_own_vehicles_control_feel() {
         .to_path_buf();
 
     // Backend name -> the substring its law's file name must carry.
-    for (backend, vehicle) in [("aviate-gz", "x500"), ("aviate-xplane", "alia250")] {
-        let declared = backend_for(backend)
-            .expect("known backend")
-            .control_feel_profile()
-            .unwrap_or_else(|| {
-                panic!(
-                    "{backend} names no control-feel law, so the host falls back to \
-                         whatever single default it was compiled with"
-                )
-            });
+    let (backend, vehicle) = ("aviate-gz", "x500");
+    let declared = backend_for(backend)
+        .expect("known backend")
+        .control_feel_profile()
+        .unwrap_or_else(|| {
+            panic!(
+                "{backend} names no control-feel law, so the host falls back to \
+                     whatever single default it was compiled with"
+            )
+        });
 
-        let path = repo_root.join(declared);
-        let name = path
-            .file_name()
-            .and_then(std::ffi::OsStr::to_str)
-            .unwrap_or_default();
-        assert!(
-            name.starts_with(vehicle),
-            "{backend} launches {vehicle} but names the control-feel law {name:?}, \
-                 which is another aircraft's"
-        );
-        assert!(
-            path.is_file(),
-            "{backend} names a control-feel law at {} that does not exist",
-            path.display()
-        );
-    }
+    let path = repo_root.join(declared);
+    let name = path
+        .file_name()
+        .and_then(std::ffi::OsStr::to_str)
+        .unwrap_or_default();
+    assert!(
+        name.starts_with(vehicle),
+        "{backend} launches {vehicle} but names the control-feel law {name:?}, \
+             which is another aircraft's"
+    );
+    assert!(
+        path.is_file(),
+        "{backend} names a control-feel law at {} that does not exist",
+        path.display()
+    );
 }
 
 /// The environment the launcher ASSEMBLES carries the vehicle's law.
@@ -83,47 +82,46 @@ fn the_assembled_host_environment_carries_the_vehicles_law() {
         ..SessionContext::for_test(repo_root.clone())
     };
 
-    for (backend, vehicle) in [("aviate-gz", "x500"), ("aviate-xplane", "alia250")] {
-        let sim = ctx_for(Profile::Simulation);
-        let stage = host_stage(&sim, backend_for(backend).expect("known backend").as_ref())
-            .expect("host stage");
-        let env = &stage.spec.env;
-        let named: Vec<_> = env
-            .iter()
-            .filter(|(key, _)| key == CONTROL_FEEL_ENV)
-            .collect();
-        assert_eq!(
-            named.len(),
-            1,
-            "the environment {backend} hands the host names the control-feel law \
-                 {} times; the host reads one value and the last write wins",
-            named.len()
-        );
-        let path = PathBuf::from(named[0].1.clone());
-        let name = path
-            .file_name()
-            .and_then(std::ffi::OsStr::to_str)
-            .unwrap_or_default();
-        assert!(
-            name.starts_with(vehicle),
-            "{backend} launches {vehicle} but hands the host {name:?}, which is \
-                 another aircraft's law"
-        );
-        assert!(path.is_file(), "{} does not exist", path.display());
-
-        let physical = ctx_for(Profile::Physical);
-        let stage = host_stage(
-            &physical,
-            backend_for(backend).expect("known backend").as_ref(),
-        )
+    let (backend, vehicle) = ("aviate-gz", "x500");
+    let sim = ctx_for(Profile::Simulation);
+    let stage = host_stage(&sim, backend_for(backend).expect("known backend").as_ref())
         .expect("host stage");
-        let env = &stage.spec.env;
-        assert!(
-            !env.iter().any(|(key, _)| key == CONTROL_FEEL_ENV),
-            "{backend} hands a physical session a control-feel law, which the host \
-                 refuses with AviatePhysicalControlFeelOverride"
-        );
-    }
+    let env = &stage.spec.env;
+    let named: Vec<_> = env
+        .iter()
+        .filter(|(key, _)| key == CONTROL_FEEL_ENV)
+        .collect();
+    assert_eq!(
+        named.len(),
+        1,
+        "the environment {backend} hands the host names the control-feel law \
+             {} times; the host reads one value and the last write wins",
+        named.len()
+    );
+    let path = PathBuf::from(named[0].1.clone());
+    let name = path
+        .file_name()
+        .and_then(std::ffi::OsStr::to_str)
+        .unwrap_or_default();
+    assert!(
+        name.starts_with(vehicle),
+        "{backend} launches {vehicle} but hands the host {name:?}, which is \
+             another aircraft's law"
+    );
+    assert!(path.is_file(), "{} does not exist", path.display());
+
+    let physical = ctx_for(Profile::Physical);
+    let stage = host_stage(
+        &physical,
+        backend_for(backend).expect("known backend").as_ref(),
+    )
+    .expect("host stage");
+    let env = &stage.spec.env;
+    assert!(
+        !env.iter().any(|(key, _)| key == CONTROL_FEEL_ENV),
+        "{backend} hands a physical session a control-feel law, which the host \
+             refuses with AviatePhysicalControlFeelOverride"
+    );
 
     // Every registered backend, so a new one cannot opt out of the
     // composition by being absent from a hand-written list.
@@ -197,28 +195,27 @@ fn a_physical_session_is_handed_no_control_feel_law() {
     use std::path::PathBuf;
 
     let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    for backend in ["aviate-gz", "aviate-xplane"] {
-        let ctx = SessionContext {
-            repo_root: repo_root.clone(),
-            host_port: 4433,
-            viewer_port: 8080,
-            profile: Profile::Physical,
-            log_dir: repo_root.join("target/xtask-sim"),
-            lan: false,
-            join_token_file: None,
-            instance: 0,
-            ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
-        };
-        let declared = backend_for(backend)
-            .expect("known backend")
-            .control_feel_profile()
-            .expect("an Aviate backend declares a law");
-        assert!(
-            super::control_feel_env(&ctx, declared).is_empty(),
-            "{backend} names a control-feel law for a physical session, which the \
-                 host refuses with AviatePhysicalControlFeelOverride"
-        );
-    }
+    let backend = "aviate-gz";
+    let ctx = SessionContext {
+        repo_root: repo_root.clone(),
+        host_port: 4433,
+        viewer_port: 8080,
+        profile: Profile::Physical,
+        log_dir: repo_root.join("target/xtask-sim"),
+        lan: false,
+        join_token_file: None,
+        instance: 0,
+        ready_timeout_s: crate::backend::DEFAULT_READY_TIMEOUT_S,
+    };
+    let declared = backend_for(backend)
+        .expect("known backend")
+        .control_feel_profile()
+        .expect("an Aviate backend declares a law");
+    assert!(
+        super::control_feel_env(&ctx, declared).is_empty(),
+        "{backend} names a control-feel law for a physical session, which the \
+             host refuses with AviatePhysicalControlFeelOverride"
+    );
 }
 
 /// An operator who already names a law keeps it.
@@ -307,14 +304,6 @@ fn backend_selection_fails_closed() {
     assert_eq!(backend_for("aviate-gz").expect("known").name(), "aviate-gz");
     assert_eq!(backend_for("px4").expect("known").name(), "px4-gz");
     assert_eq!(backend_for("px4-gz").expect("known").name(), "px4-gz");
-    assert_eq!(
-        backend_for("px4-xplane").expect("known").name(),
-        "px4-xplane"
-    );
-    assert_eq!(
-        backend_for("aviate-xplane").expect("known").name(),
-        "aviate-xplane"
-    );
     let refusal = backend_for("px4-flightgear");
     assert!(matches!(refusal, Err(XtaskError::UnknownBackend { .. })));
 }

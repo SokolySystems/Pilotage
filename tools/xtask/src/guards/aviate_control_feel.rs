@@ -104,7 +104,6 @@ pub(crate) const EXEMPTIONS: &[(&str, &str, &str)] = &[
         "RESET_CLEAR_DEADBAND",
         "reset-latch neutral test",
     ),
-    ("adapter.rs", "GIMBAL_NEUTRAL_BUTTON", "a button id"),
     ("adapter.rs", "ROLL_AXIS", "an axis id"),
     ("adapter.rs", "PITCH_AXIS", "an axis id"),
     ("adapter.rs", "THROTTLE_AXIS", "an axis id"),
@@ -119,25 +118,6 @@ pub(crate) const EXEMPTIONS: &[(&str, &str, &str)] = &[
         "adapter/shm_sampling.rs",
         "REATTACH_INTERVAL",
         "shared-memory reattach",
-    ),
-    ("adapter/pointing.rs", "PAN_LIMIT_RAD", "gimbal pointing"),
-    ("adapter/pointing.rs", "TILT_MIN_RAD", "gimbal pointing"),
-    ("adapter/pointing.rs", "TILT_MAX_RAD", "gimbal pointing"),
-    (
-        "adapter/pointing.rs",
-        "MAX_PITCH_RATE_RPS",
-        "gimbal pointing",
-    ),
-    ("adapter/pointing.rs", "MAX_YAW_RATE_RPS", "gimbal pointing"),
-    (
-        "adapter/pointing.rs",
-        "INTEGRATION_STEP_S",
-        "gimbal pointing",
-    ),
-    (
-        "adapter/pointing.rs",
-        "PAYLOAD_VIEW_HOLD",
-        "gimbal camera view",
     ),
 ];
 
