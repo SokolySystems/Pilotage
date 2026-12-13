@@ -127,8 +127,8 @@ pilotage-durable-storage = { path = "crates/pilotage-durable-storage" }
 pilotage-tuning-feedback = { path = "crates/pilotage-tuning-feedback" }
 # Canonical non-moving aeronautical baseline (SokolySystems/Flightbag):
 # aerodrome/runway index, airspace volumes, and EGM96 geoid.
-flightbag-core = { git = "https://github.com/SokolySystems/Flightbag", rev = "615443658704156eb2c008a9a0b38ac25c4e7bea" }
-flightbag-airports = { git = "https://github.com/SokolySystems/Flightbag", rev = "615443658704156eb2c008a9a0b38ac25c4e7bea" }
+flightbag-core = { git = "https://github.com/SokolySystems/Flightbag", rev = "b1db947765b5336c564b0efd06d26dda1520e744" }
+flightbag-airports = { git = "https://github.com/SokolySystems/Flightbag", rev = "b1db947765b5336c564b0efd06d26dda1520e744" }
 # The shared world model (SokolySystems/world): every crate of that workspace
 # is pinned to the identical rev so geodesy and the magnetic field come from
 # one release.
