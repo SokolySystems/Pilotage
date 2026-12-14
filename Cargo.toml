@@ -60,8 +60,8 @@ turret-mavlink = { git = "https://github.com/SokolySystems/Turret", rev = "30f6b
 # The Aviate XIL contract crates are consumed only at one exact upstream
 # revision: both crates must always pin the identical rev so the layout
 # types, the transport, and the canonical object name cannot drift apart.
-aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
-aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate", rev = "65f26473fc6d131e26f282b2fe0d7e0f3b606015" }
+aviate-xil-contract = { git = "https://github.com/SokolySystems/Aviate", rev = "1ca489e77618b164ecf34216727c83faa55a6dfe" }
+aviate-xil-shm = { git = "https://github.com/SokolySystems/Aviate", rev = "1ca489e77618b164ecf34216727c83faa55a6dfe" }
 # The Navigate crates are consumed only at one exact upstream revision:
 # all five crates must always pin the identical rev so the contract
 # vocabulary, fusion, plan sequencing, guidance, and geodesy cannot
@@ -127,13 +127,13 @@ pilotage-durable-storage = { path = "crates/pilotage-durable-storage" }
 pilotage-tuning-feedback = { path = "crates/pilotage-tuning-feedback" }
 # Canonical non-moving aeronautical baseline (SokolySystems/Flightbag):
 # aerodrome/runway index, airspace volumes, and EGM96 geoid.
-flightbag-core = { git = "https://github.com/SokolySystems/Flightbag", rev = "b1db947765b5336c564b0efd06d26dda1520e744" }
-flightbag-airports = { git = "https://github.com/SokolySystems/Flightbag", rev = "b1db947765b5336c564b0efd06d26dda1520e744" }
+flightbag-core = { git = "https://github.com/SokolySystems/Flightbag", rev = "a5511b35db73212fe2c873e2bccf8a6ea58837b3" }
+flightbag-airports = { git = "https://github.com/SokolySystems/Flightbag", rev = "a5511b35db73212fe2c873e2bccf8a6ea58837b3" }
 # The shared world model (SokolySystems/world): every crate of that workspace
 # is pinned to the identical rev so geodesy and the magnetic field come from
 # one release.
-world-core = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
-world-geomag = { git = "https://github.com/SokolySystems/world", rev = "039a4f03c805a839ce5acd1df244b516bef13ea6" }
+world-core = { git = "https://github.com/SokolySystems/world", rev = "0d59ae3e40f376cc54df8366f82800149d637a41" }
+world-geomag = { git = "https://github.com/SokolySystems/world", rev = "0d59ae3e40f376cc54df8366f82800149d637a41" }
 flight-tune = { path = "tools/flight-tune" }
 
 [workspace.lints.rust]
