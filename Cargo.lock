@@ -142,12 +142,12 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 [[package]]
 name = "aviate-xil-contract"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Aviate?rev=1ca489e77618b164ecf34216727c83faa55a6dfe#1ca489e77618b164ecf34216727c83faa55a6dfe"
+source = "git+https://github.com/SokolySystems/Aviate?rev=35531ad095c087f7eb8294c6b731a8b8044e8298#35531ad095c087f7eb8294c6b731a8b8044e8298"
 
 [[package]]
 name = "aviate-xil-shm"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Aviate?rev=1ca489e77618b164ecf34216727c83faa55a6dfe#1ca489e77618b164ecf34216727c83faa55a6dfe"
+source = "git+https://github.com/SokolySystems/Aviate?rev=35531ad095c087f7eb8294c6b731a8b8044e8298#35531ad095c087f7eb8294c6b731a8b8044e8298"
 dependencies = [
  "aviate-xil-contract",
  "libc",
@@ -600,7 +600,7 @@ dependencies = [
 [[package]]
 name = "flightbag-airports"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=a5511b35db73212fe2c873e2bccf8a6ea58837b3#a5511b35db73212fe2c873e2bccf8a6ea58837b3"
+source = "git+https://github.com/SokolySystems/Flightbag?rev=0922b5acfa5fd64959a05c7db945006f06d03537#0922b5acfa5fd64959a05c7db945006f06d03537"
 dependencies = [
  "flightbag-core",
 ]
@@ -608,7 +608,7 @@ dependencies = [
 [[package]]
 name = "flightbag-core"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=a5511b35db73212fe2c873e2bccf8a6ea58837b3#a5511b35db73212fe2c873e2bccf8a6ea58837b3"
+source = "git+https://github.com/SokolySystems/Flightbag?rev=0922b5acfa5fd64959a05c7db945006f06d03537#0922b5acfa5fd64959a05c7db945006f06d03537"
 dependencies = [
  "libm",
  "world-core",
@@ -3176,7 +3176,7 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 [[package]]
 name = "world-core"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/world?rev=0d59ae3e40f376cc54df8366f82800149d637a41#0d59ae3e40f376cc54df8366f82800149d637a41"
+source = "git+https://github.com/SokolySystems/world?rev=b7f18d2f09064624efe98d81517c636bdab50427#b7f18d2f09064624efe98d81517c636bdab50427"
 dependencies = [
  "libm",
 ]
@@ -3184,7 +3184,7 @@ dependencies = [
 [[package]]
 name = "world-geomag"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/world?rev=0d59ae3e40f376cc54df8366f82800149d637a41#0d59ae3e40f376cc54df8366f82800149d637a41"
+source = "git+https://github.com/SokolySystems/world?rev=b7f18d2f09064624efe98d81517c636bdab50427#b7f18d2f09064624efe98d81517c636bdab50427"
 dependencies = [
  "libm",
  "world-core",
