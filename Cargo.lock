@@ -600,7 +600,7 @@ dependencies = [
 [[package]]
 name = "flightbag-airports"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=5d0b5c48392f411c1b5f613fbb211e6c2f70043c#5d0b5c48392f411c1b5f613fbb211e6c2f70043c"
+source = "git+https://github.com/SokolySystems/Flightbag?rev=1f60f2e4adbadeed8adaea18c4b88de585fe47f9#1f60f2e4adbadeed8adaea18c4b88de585fe47f9"
 dependencies = [
  "flightbag-core",
 ]
@@ -608,7 +608,7 @@ dependencies = [
 [[package]]
 name = "flightbag-core"
 version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=5d0b5c48392f411c1b5f613fbb211e6c2f70043c#5d0b5c48392f411c1b5f613fbb211e6c2f70043c"
+source = "git+https://github.com/SokolySystems/Flightbag?rev=1f60f2e4adbadeed8adaea18c4b88de585fe47f9#1f60f2e4adbadeed8adaea18c4b88de585fe47f9"
 dependencies = [
  "libm",
  "world-core",
