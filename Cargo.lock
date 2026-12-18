@@ -598,23 +598,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "flightbag-airports"
-version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=1f60f2e4adbadeed8adaea18c4b88de585fe47f9#1f60f2e4adbadeed8adaea18c4b88de585fe47f9"
-dependencies = [
- "flightbag-core",
-]
-
-[[package]]
-name = "flightbag-core"
-version = "0.1.0"
-source = "git+https://github.com/SokolySystems/Flightbag?rev=1f60f2e4adbadeed8adaea18c4b88de585fe47f9#1f60f2e4adbadeed8adaea18c4b88de585fe47f9"
-dependencies = [
- "libm",
- "world-core",
-]
-
-[[package]]
 name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1769,8 +1752,6 @@ dependencies = [
  "aerocontext-navdata",
  "aerocontext-planning",
  "chrono",
- "flightbag-airports",
- "flightbag-core",
  "navigate-contract",
  "navigate-fusion",
  "navigate-geodesy",
@@ -3254,8 +3235,6 @@ dependencies = [
 name = "xtask"
 version = "0.1.0"
 dependencies = [
- "flightbag-airports",
- "flightbag-core",
  "libm",
  "serde",
  "serde_json",

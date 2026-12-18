@@ -1,8 +1,6 @@
-//! The `--site` vocabulary: named airfields (`n51`, `zurich`), any
-//! aerodrome resolved from `SokolySystems/Flightbag` (`airport:<CODE>`), or
-//! explicit `latitude_deg,longitude_deg,elevation_m,heading_deg` coordinates.
+//! The `--site` vocabulary: named airfields (`n51`, `zurich`) or explicit
+//! `latitude_deg,longitude_deg,elevation_m,heading_deg` coordinates.
 
-use flightbag_core::{AirportDatabase, VerticalDatum};
 use world_core::{GeodeticPosition, LocalTangentPlane, Ned, PositionError};
 
 use crate::error::XtaskError;
@@ -80,33 +78,6 @@ impl Site {
         NAMED_SITES.iter().find(|site| site.name == name).copied()
     }
 
-    /// Resolves an airport site from `Flightbag`'s canonical `AirportDatabase`.
-    #[must_use]
-    pub fn from_flightbag(database: &AirportDatabase, code: &str) -> Option<Self> {
-        let (_, record) = database.by_code(code)?;
-        let arp = record.arp_position(VerticalDatum::OrthometricMslEgm96);
-        let (latitude_deg, longitude_deg, heading_deg) = record
-            .runways
-            .first()
-            .and_then(|runway| {
-                let end = runway.ends.first()?;
-                let course = if end.true_heading_deg.is_finite() {
-                    f64::from(end.true_heading_deg).rem_euclid(360.0)
-                } else {
-                    0.0
-                };
-                Some((end.lat_deg, end.lon_deg, course))
-            })
-            .unwrap_or((arp.latitude_deg, arp.longitude_deg, 0.0));
-        Some(Self {
-            name: "flightbag",
-            latitude_deg,
-            longitude_deg,
-            elevation_m: arp.ellipsoidal_height_m,
-            heading_deg,
-        })
-    }
-
     /// Computes where the `index`-th vehicle (from 0) on `ground` starts.
     ///
     /// # Errors
@@ -139,8 +110,8 @@ impl Site {
     }
 }
 
-/// Parses `--site`: a name from [`NAMED_SITES`], `airport:<CODE>` from
-/// `Flightbag`, or `latitude_deg,longitude_deg,elevation_m,heading_deg`.
+/// Parses `--site`: a name from [`NAMED_SITES`] or
+/// `latitude_deg,longitude_deg,elevation_m,heading_deg`.
 ///
 /// # Errors
 ///
@@ -150,16 +121,9 @@ pub fn parse(spec: &str) -> Result<Site, XtaskError> {
     if let Some(site) = Site::named(spec) {
         return Ok(site);
     }
-    if let Some(code) = spec.strip_prefix("airport:") {
-        return Site::from_flightbag(flightbag_airports::builtin(), code).ok_or_else(|| {
-            XtaskError::Usage {
-                message: format!("--site {spec:?}: unknown airport code in Flightbag"),
-            }
-        });
-    }
     let usage = |reason: &str| XtaskError::Usage {
         message: format!(
-            "--site {spec:?}: {reason}; give one of {}, airport:<CODE>, or \
+            "--site {spec:?}: {reason}; give one of {} or \
              latitude_deg,longitude_deg,elevation_m,heading_deg",
             NAMED_SITES.map(|site| site.name).join(", ")
         ),

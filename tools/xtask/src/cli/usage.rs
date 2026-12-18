@@ -48,8 +48,7 @@ commands:
       --instance-base <n>  first simulator instance (default: 0);
                            vehicle k gets instance-base + k
       --site <site>        the airfield: n51 (default, Solberg-Hunterdon,
-                           runway 04), zurich (PX4's default home),
-                           airport:<CODE> from Flightbag, or
+                           runway 04), zurich (PX4's default home), or
                            latitude_deg,longitude_deg,elevation_m,heading_deg
                            for a threshold, its ground elevation (m
                            MSL), and the runway's true course

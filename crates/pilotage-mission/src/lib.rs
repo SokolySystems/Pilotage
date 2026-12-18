@@ -78,8 +78,4 @@ pub use waypoints::{
     WaypointPlan, WaypointPlanRecord, WaypointTurn, WaypointTurnDirection, capture_radius_for,
     indicated_airspeed_for, true_airspeed_for, turn_radius_for,
 };
-pub use world_env::{
-    GeomagneticError, MagneticEpoch, airspace_contains_point, builtin_airports,
-    ellipsoidal_to_msl_m, magnetic_field_at, msl_to_ellipsoidal_m, resolve_airport,
-    resolve_runway_landing,
-};
+pub use world_env::{GeomagneticError, MagneticEpoch, magnetic_field_at};
