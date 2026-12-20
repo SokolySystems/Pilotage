@@ -49,6 +49,8 @@ pub enum ToEngine {
         client: ClientKey,
         /// Its name and grant.
         requester: pilotage_mission::Requester,
+        /// Verified capability claims when admitted via a `cap.v1.*` token.
+        claims: Option<pilotage_protocol::CapabilityClaims>,
     },
     /// A mission intent from a client, for the host's mission lane
     /// (ADR-0052).

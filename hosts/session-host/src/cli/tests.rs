@@ -106,6 +106,8 @@ fn explicit_remote_network_flags_parse_without_embedding_a_secret() {
         "/tmp/pilotage-token",
         "--approver-token-file",
         "/tmp/pilotage-approver",
+        "--admission-pubkey-file",
+        "/tmp/pilotage-admission-pubkey",
     ]
     .map(str::to_owned);
     let parsed = parse_args(&args).unwrap();
@@ -115,11 +117,20 @@ fn explicit_remote_network_flags_parse_without_embedding_a_secret() {
         parsed.approver_token_file,
         Some("/tmp/pilotage-approver".into())
     );
+    assert_eq!(
+        parsed.admission_pubkey_file,
+        Some("/tmp/pilotage-admission-pubkey".into())
+    );
 }
 
 #[test]
 fn malformed_network_flags_are_rejected() {
-    for flag in ["--bind", "--join-token-file", "--approver-token-file"] {
+    for flag in [
+        "--bind",
+        "--join-token-file",
+        "--approver-token-file",
+        "--admission-pubkey-file",
+    ] {
         assert_eq!(
             parse_args(&[flag.to_owned()]),
             Err(CliError::MissingNetworkValue(flag.to_owned()))

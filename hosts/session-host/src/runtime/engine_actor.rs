@@ -11,12 +11,16 @@
 use std::time::Duration;
 
 use pilotage_adapter_api::VehicleAdapter;
+use pilotage_authority::{
+    AdmissionPolicy, AuthzAuditLog, AuthzAuditRecord, AuthzDecision, AuthzEventKind,
+};
 #[cfg(feature = "sim")]
 use pilotage_host_core::engine_actor::TelemetryTap;
 use pilotage_host_core::engine_actor::{
     EngineActor as CoreEngine, MessageClass, ToEngine as CoreCommand,
 };
-use pilotage_session::{ClientKey, SessionEngine};
+use pilotage_protocol::{Generation, LeaseDenialReason, LeaseResponse};
+use pilotage_session::{ClientKey, OutboundMessage, SessionEngine};
 #[cfg(feature = "sim")]
 use pilotage_timing::MonoTimestamp;
 use pilotage_timing::{BoundedLatencyLog, Stage, StageLatency};
@@ -64,6 +68,10 @@ pub struct EngineActor<A: VehicleAdapter> {
     drops: DropCounters,
     /// The mission lane that receives client intents (ADR-0052).
     mission_lane: Option<mpsc::Sender<crate::runtime::mission_lane::LaneInbound>>,
+    /// Deny-by-default policy enforced for capability-token sessions.
+    admission_policy: AdmissionPolicy,
+    /// Append-only hash-chained authorization audit log for this host.
+    audit_log: AuthzAuditLog,
     /// The simulation flight recorder, when `PILOTAGE_RECORD_DIR` asks
     /// for one. Simulation-only by construction (ADR-0040).
     #[cfg(feature = "sim")]
@@ -92,6 +100,8 @@ impl<A: VehicleAdapter> EngineActor<A> {
             latency: BoundedLatencyLog::new(),
             drops: DropCounters::default(),
             mission_lane: None,
+            admission_policy: AdmissionPolicy::new(),
+            audit_log: AuthzAuditLog::new(),
             #[cfg(feature = "sim")]
             recorder: recorder::Recorder::from_env(),
             #[cfg(feature = "sim")]
@@ -136,6 +146,61 @@ impl<A: VehicleAdapter> EngineActor<A> {
             } => {
                 let is_disconnect =
                     matches!(*message, pilotage_session::DomainEnvelope::Disconnect);
+                if let pilotage_session::DomainEnvelope::Lease(ref request) = *message
+                    && let Some(claims) = self.clients.claims(client).cloned()
+                {
+                    let now_unix_ms = host_unix_ms();
+                    match self.admission_policy.check_scope(
+                        &claims,
+                        request.vehicle,
+                        &request.scope,
+                        now_unix_ms,
+                    ) {
+                        AuthzDecision::Allowed => {
+                            self.audit_log.record(AuthzAuditRecord {
+                                timestamp_unix_ms: now_unix_ms,
+                                event: AuthzEventKind::LeaseAllowed,
+                                principal_sub: claims.sub,
+                                org_or_faction: claims.org_or_faction,
+                                token_id: Some(claims.token_id),
+                                vehicle: Some(request.vehicle),
+                                scope: Some(request.scope.clone()),
+                                action_digest: None,
+                                reason: "capability lease allowed".to_owned(),
+                            });
+                        }
+                        AuthzDecision::Denied(reason) => {
+                            self.audit_log.record(AuthzAuditRecord {
+                                timestamp_unix_ms: now_unix_ms,
+                                event: AuthzEventKind::LeaseDenied,
+                                principal_sub: claims.sub,
+                                org_or_faction: claims.org_or_faction,
+                                token_id: Some(claims.token_id),
+                                vehicle: Some(request.vehicle),
+                                scope: Some(request.scope.clone()),
+                                action_digest: None,
+                                reason: reason.to_string(),
+                            });
+                            let denied = OutboundMessage::LeaseResponse(LeaseResponse {
+                                vehicle: request.vehicle,
+                                scope: request.scope.clone(),
+                                granted: false,
+                                generation: Generation::new(0),
+                                reason: Some(LeaseDenialReason::NotAuthorized),
+                            });
+                            self.send_to(
+                                client,
+                                ToConnection::BootstrapMessage {
+                                    bytes: pilotage_host_core::wire_codec::encode_envelope_message(
+                                        &denied,
+                                    ),
+                                    opens_media: false,
+                                },
+                            );
+                            return;
+                        }
+                    }
+                }
                 let validate_start = Instant::now();
                 self.core.handle_command(CoreCommand::ClientMessage {
                     client,
@@ -154,7 +219,11 @@ impl<A: VehicleAdapter> EngineActor<A> {
                     .handle_command(CoreCommand::NavGuidance { vehicle, state });
             }
             ToEngine::MissionIntent { client, intent } => self.on_mission_intent(client, intent),
-            ToEngine::Requester { client, requester } => self.on_requester(client, requester),
+            ToEngine::Requester {
+                client,
+                requester,
+                claims,
+            } => self.on_requester(client, requester, claims),
             ToEngine::MissionPublish { to, payload } => self.publish_mission(to, *payload),
             ToEngine::MissionLane { sender } => self.mission_lane = Some(sender),
             ToEngine::DumpLatencySummary { reply } => {
@@ -318,6 +387,16 @@ fn host_unix_seconds() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |since| {
             i64::try_from(since.as_secs()).unwrap_or(i64::MAX)
+        })
+}
+
+/// The host's civil time, Unix milliseconds, for capability token expiry and
+/// authorization audit entries.
+pub(super) fn host_unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
         })
 }
 

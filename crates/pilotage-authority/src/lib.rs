@@ -12,16 +12,22 @@
 //! Confirmations never gate a transfer. Offers expire after a caller-supplied
 //! TTL back to the offerer.
 
+mod audit;
 mod command;
 mod effect;
 mod engine;
+mod policy;
 mod state;
 mod wire;
 
 #[cfg(test)]
 mod tests;
 
+pub use audit::{
+    AuditIntegrityError, AuthzAuditEntry, AuthzAuditLog, AuthzAuditRecord, AuthzEventKind,
+};
 pub use command::{AuthorityClass, AuthorityCommand, LinkState, OverrideReason};
 pub use effect::{AuthorityEffect, AuthorityWarning, FrameVerdict, RejectReason};
 pub use engine::AuthorityEngine;
+pub use policy::{AdmissionPolicy, AuthzDecision, AuthzDenialReason};
 pub use wire::WireEventKind;

@@ -11,11 +11,12 @@ mod handlers;
 
 use std::collections::BTreeMap;
 
-use pilotage_protocol::{Generation, ScopeId, VehicleId};
+use pilotage_protocol::{CapabilityClaims, Generation, ScopeId, VehicleId};
 use pilotage_timing::MonoTimestamp;
 
 use crate::command::AuthorityCommand;
 use crate::effect::{AuthorityEffect, FrameVerdict};
+use crate::policy::{AdmissionPolicy, AuthzDecision};
 use crate::state::{HolderState, ScopeState};
 
 /// The key identifying one authority state machine.
@@ -180,6 +181,58 @@ impl AuthorityEngine {
             };
         }
         FrameVerdict::Accepted
+    }
+
+    /// Checks whether `claims` permits accessing `vehicle` at `now_unix_ms`.
+    #[must_use]
+    pub fn authorize_vehicle(
+        &self,
+        policy: &AdmissionPolicy,
+        claims: &CapabilityClaims,
+        vehicle: VehicleId,
+        now_unix_ms: u64,
+    ) -> AuthzDecision {
+        policy.check_vehicle(claims, vehicle, now_unix_ms)
+    }
+
+    /// Checks whether `claims` permits leasing or commanding `(vehicle, scope)`
+    /// at `now_unix_ms` (deny by default).
+    #[must_use]
+    pub fn authorize_scope(
+        &self,
+        policy: &AdmissionPolicy,
+        claims: &CapabilityClaims,
+        vehicle: VehicleId,
+        scope: &ScopeId,
+        now_unix_ms: u64,
+    ) -> AuthzDecision {
+        policy.check_scope(claims, vehicle, scope, now_unix_ms)
+    }
+
+    /// Checks whether `claims` permits mission or high-risk release approval
+    /// at `now_unix_ms`.
+    #[must_use]
+    pub fn authorize_approval(
+        &self,
+        policy: &AdmissionPolicy,
+        claims: &CapabilityClaims,
+        now_unix_ms: u64,
+    ) -> AuthzDecision {
+        policy.check_approval(claims, now_unix_ms)
+    }
+
+    /// Checks whether `claims` permits an emergency override on
+    /// `(vehicle, scope)` at `now_unix_ms`.
+    #[must_use]
+    pub fn authorize_override(
+        &self,
+        policy: &AdmissionPolicy,
+        claims: &CapabilityClaims,
+        vehicle: VehicleId,
+        scope: &ScopeId,
+        now_unix_ms: u64,
+    ) -> AuthzDecision {
+        policy.check_override(claims, vehicle, scope, now_unix_ms)
     }
 
     /// Borrows the state for a registered scope, for tests and internal use.

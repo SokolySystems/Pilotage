@@ -7,8 +7,10 @@ path or for session existence
 
 Planned contents:
 
-- `identity-admission/` — passkey/WebAuthn authentication, membership, session
-  capabilities, signaling/rendezvous for v1.
+- `identity-admission/` — optional passkey/OIDC identity admission crate
+  (`pilotage-identity-admission`) that verifies identity tokens, maps roles
+  with a deny-by-default policy, mints short-lived Ed25519 capability tokens,
+  and verifies step-up approval proofs.
 
 Fleet orchestration, organizational policy services, and QUIC-relay provisioning join
 later as separate deployables; none of them enter the session data-plane correctness

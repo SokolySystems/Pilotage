@@ -4,7 +4,11 @@ use std::io::Read;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::{Path, PathBuf};
 
-use pilotage_protocol::{JoinToken, JoinTokenError};
+use pilotage_authority::{AdmissionPolicy, AuthzDecision};
+use pilotage_protocol::{
+    CapabilityClaims, CapabilityTokenError, JoinToken, JoinTokenError, ScopeId,
+    SignedCapabilityToken, VehicleId, decode_public_key_hex,
+};
 
 /// Network admission policy, independent of the selected vehicle adapter.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,15 +20,32 @@ pub struct NetworkOptions {
     /// The secret that admits a client as a mission approver. Without it,
     /// every admitted client may approve.
     pub approver_token: Option<JoinToken>,
+    /// Optional Ed25519 public key used to verify `cap.v1.*` capability tokens.
+    pub admission_pubkey: Option<[u8; 32]>,
 }
 
-/// The secrets a connection's first frame is checked against.
+/// Identity established when a connection passes admission.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdmittedIdentity {
+    /// Verified principal subject when admitted via a signed capability token.
+    pub subject: Option<String>,
+    /// Whether this connection may approve mission proposals and releases.
+    pub may_approve: bool,
+    /// Verified capability claims when admitted via a signed capability token.
+    pub claims: Option<CapabilityClaims>,
+}
+
+/// The secrets and keys a connection's first frame is checked against.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Admission {
     /// See [`NetworkOptions::join_token`].
     pub join_token: Option<JoinToken>,
     /// See [`NetworkOptions::approver_token`].
     pub approver_token: Option<JoinToken>,
+    /// See [`NetworkOptions::admission_pubkey`].
+    pub admission_pubkey: Option<[u8; 32]>,
+    /// Deny-by-default authorization policy applied to capability tokens.
+    pub policy: AdmissionPolicy,
 }
 
 impl Admission {
@@ -45,6 +66,61 @@ impl Admission {
             .is_none_or(|token| token.matches(presented));
         joined.then_some(self.approver_token.is_none())
     }
+
+    /// Checks either a `cap.v1.*` [`SignedCapabilityToken`] (when the token
+    /// prefix is present) or a legacy 32-byte [`JoinToken`].
+    #[must_use]
+    pub fn check_at(&self, presented: &[u8], now_unix_ms: u64) -> Option<AdmittedIdentity> {
+        if SignedCapabilityToken::is_capability_token_bytes(presented) {
+            let pubkey = self.admission_pubkey.as_ref()?;
+            let verified =
+                SignedCapabilityToken::verify_bytes(presented, pubkey, now_unix_ms).ok()?;
+            let claims = verified.claims();
+            if !self
+                .policy
+                .check_token_window(claims, now_unix_ms)
+                .is_allowed()
+            {
+                return None;
+            }
+            if !self.policy.check_org(claims).is_allowed() {
+                return None;
+            }
+            return Some(AdmittedIdentity {
+                subject: Some(claims.sub.clone()),
+                may_approve: claims.may_approve,
+                claims: Some(claims.clone()),
+            });
+        }
+        if self.admission_pubkey.is_some()
+            && self.join_token.is_none()
+            && self.approver_token.is_none()
+        {
+            return None;
+        }
+        let may_approve = self.check(presented)?;
+        Some(AdmittedIdentity {
+            subject: None,
+            may_approve,
+            claims: None,
+        })
+    }
+
+    /// Enforces capability scope/vehicle/expiry policy when claims are
+    /// present; legacy shared-secret sessions remain permitted.
+    #[must_use]
+    pub fn check_lease_allowed(
+        &self,
+        claims: Option<&CapabilityClaims>,
+        vehicle: VehicleId,
+        scope: &ScopeId,
+        now_unix_ms: u64,
+    ) -> AuthzDecision {
+        match claims {
+            Some(claims) => self.policy.check_scope(claims, vehicle, scope, now_unix_ms),
+            None => AuthzDecision::Allowed,
+        }
+    }
 }
 
 impl Default for NetworkOptions {
@@ -53,6 +129,7 @@ impl Default for NetworkOptions {
             bind_ip: Ipv4Addr::LOCALHOST.into(),
             join_token: None,
             approver_token: None,
+            admission_pubkey: None,
         }
     }
 }
@@ -90,6 +167,15 @@ pub enum NetworkError {
         #[source]
         source: JoinTokenError,
     },
+    /// The admission public-key file does not contain a valid Ed25519 key.
+    #[error("invalid admission public-key file {path}: {source}")]
+    PubkeyFormat {
+        /// Requested file path.
+        path: PathBuf,
+        /// Format error without key contents.
+        #[source]
+        source: CapabilityTokenError,
+    },
 }
 
 impl NetworkOptions {
@@ -106,6 +192,7 @@ impl NetworkOptions {
             bind_ip,
             join_token: path.map(read_token_blocking).transpose()?,
             approver_token: None,
+            admission_pubkey: None,
         };
         options.validate()?;
         Ok(options)
@@ -124,12 +211,28 @@ impl NetworkOptions {
         Ok(self)
     }
 
+    /// Adds the Ed25519 public key used to verify `cap.v1.*` capability tokens.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`NetworkError`] if the path or key contents are invalid.
+    pub fn with_admission_pubkey_file_blocking(
+        mut self,
+        path: Option<&Path>,
+    ) -> Result<Self, NetworkError> {
+        self.admission_pubkey = path.map(read_pubkey_blocking).transpose()?;
+        self.validate()?;
+        Ok(self)
+    }
+
     /// The secrets each connection is admitted against.
     #[must_use]
     pub fn admission(&self) -> Admission {
         Admission {
             join_token: self.join_token.clone(),
             approver_token: self.approver_token.clone(),
+            admission_pubkey: self.admission_pubkey,
+            policy: AdmissionPolicy::new(),
         }
     }
 
@@ -139,7 +242,10 @@ impl NetworkOptions {
     ///
     /// Returns [`NetworkError::RemoteTokenRequired`] for an unprotected remote bind.
     pub fn validate(&self) -> Result<(), NetworkError> {
-        if !self.bind_ip.is_loopback() && self.join_token.is_none() {
+        if !self.bind_ip.is_loopback()
+            && self.join_token.is_none()
+            && self.admission_pubkey.is_none()
+        {
             return Err(NetworkError::RemoteTokenRequired {
                 bind_ip: self.bind_ip,
             });
@@ -175,6 +281,38 @@ pub(crate) fn read_token_blocking(path: &Path) -> Result<JoinToken, NetworkError
         source: JoinTokenError::InvalidHex,
     })?;
     JoinToken::from_hex(value.trim()).map_err(|source| NetworkError::TokenFormat {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+pub(crate) fn read_pubkey_blocking(path: &Path) -> Result<[u8; 32], NetworkError> {
+    if !path.is_absolute() {
+        return Err(NetworkError::RelativeTokenPath {
+            path: path.to_owned(),
+        });
+    }
+    let read_error = |source| NetworkError::TokenRead {
+        path: path.to_owned(),
+        source,
+    };
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .map_err(read_error)?
+        .take(256)
+        .read_to_end(&mut bytes)
+        .map_err(read_error)?;
+    if bytes.len() >= 256 {
+        return Err(NetworkError::PubkeyFormat {
+            path: path.to_owned(),
+            source: CapabilityTokenError::InvalidPublicKey,
+        });
+    }
+    let value = std::str::from_utf8(&bytes).map_err(|_| NetworkError::PubkeyFormat {
+        path: path.to_owned(),
+        source: CapabilityTokenError::InvalidPublicKey,
+    })?;
+    decode_public_key_hex(value.trim()).map_err(|source| NetworkError::PubkeyFormat {
         path: path.to_owned(),
         source,
     })

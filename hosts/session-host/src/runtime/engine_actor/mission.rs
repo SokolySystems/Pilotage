@@ -4,12 +4,13 @@
 //! not decide mission content, so this traffic bypasses it.
 
 use pilotage_adapter_api::VehicleAdapter;
-use pilotage_protocol::wire;
+use pilotage_authority::{AuthzAuditRecord, AuthzDecision, AuthzEventKind};
+use pilotage_protocol::{CapabilityClaims, wire};
 use pilotage_session::ClientKey;
 use tokio::sync::mpsc::error::TrySendError;
 use tracing::warn;
 
-use super::EngineActor;
+use super::{EngineActor, host_unix_ms};
 use crate::runtime::connection::ToConnection;
 use crate::runtime::mission_lane::LaneInbound;
 use crate::runtime::wire_codec::encode_mission_payload;
@@ -20,7 +21,42 @@ impl<A: VehicleAdapter> EngineActor<A> {
         &mut self,
         client: ClientKey,
         requester: pilotage_mission::Requester,
+        claims: Option<CapabilityClaims>,
     ) {
+        let now_unix_ms = host_unix_ms();
+        match claims {
+            Some(claims) => {
+                self.audit_log.record(AuthzAuditRecord {
+                    timestamp_unix_ms: now_unix_ms,
+                    event: AuthzEventKind::AdmissionAllowed,
+                    principal_sub: claims.sub.clone(),
+                    org_or_faction: claims.org_or_faction.clone(),
+                    token_id: Some(claims.token_id.clone()),
+                    vehicle: None,
+                    scope: None,
+                    action_digest: None,
+                    reason: "capability token admitted".to_owned(),
+                });
+                self.clients.set_claims(client, claims);
+            }
+            None => {
+                self.audit_log.record(AuthzAuditRecord {
+                    timestamp_unix_ms: now_unix_ms,
+                    event: AuthzEventKind::AdmissionAllowed,
+                    principal_sub: requester.subject.clone(),
+                    org_or_faction: String::new(),
+                    token_id: None,
+                    vehicle: None,
+                    scope: None,
+                    action_digest: None,
+                    reason: if requester.may_approve {
+                        "legacy session admitted with approval".to_owned()
+                    } else {
+                        "legacy session admitted without approval".to_owned()
+                    },
+                });
+            }
+        }
         self.clients.set_requester(client, requester);
     }
 
@@ -30,6 +66,42 @@ impl<A: VehicleAdapter> EngineActor<A> {
         intent: Box<wire::MissionIntent>,
     ) {
         let request_id = intent.request_id.clone();
+        if let Some(wire::mission_intent::Action::Approve(ref approval)) = intent.action
+            && let Some(claims) = self.clients.claims(client).cloned()
+        {
+            let now_unix_ms = host_unix_ms();
+            let digest: Option<[u8; 32]> = approval.proposal_digest.as_slice().try_into().ok();
+            match self.admission_policy.check_approval(&claims, now_unix_ms) {
+                AuthzDecision::Allowed => {
+                    self.audit_log.record(AuthzAuditRecord {
+                        timestamp_unix_ms: now_unix_ms,
+                        event: AuthzEventKind::ApprovalAllowed,
+                        principal_sub: claims.sub,
+                        org_or_faction: claims.org_or_faction,
+                        token_id: Some(claims.token_id),
+                        vehicle: None,
+                        scope: None,
+                        action_digest: digest,
+                        reason: "mission approval allowed by capability claims".to_owned(),
+                    });
+                }
+                AuthzDecision::Denied(reason) => {
+                    self.audit_log.record(AuthzAuditRecord {
+                        timestamp_unix_ms: now_unix_ms,
+                        event: AuthzEventKind::ApprovalDenied,
+                        principal_sub: claims.sub,
+                        org_or_faction: claims.org_or_faction,
+                        token_id: Some(claims.token_id),
+                        vehicle: None,
+                        scope: None,
+                        action_digest: digest,
+                        reason: reason.to_string(),
+                    });
+                    self.refuse_mission(client, request_id, &reason.to_string());
+                    return;
+                }
+            }
+        }
         let Some(lane) = self.mission_lane.as_ref() else {
             self.refuse_mission(client, request_id, "this host runs no mission lane");
             return;

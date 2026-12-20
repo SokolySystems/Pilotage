@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use pilotage_mission::Requester;
+use pilotage_protocol::CapabilityClaims;
 use pilotage_session::ClientKey;
 use tokio::sync::mpsc;
 
@@ -26,6 +27,8 @@ pub struct ClientRegistry {
     clients: BTreeMap<ClientKey, mpsc::Sender<ToConnection>>,
     /// Who each admitted connection is to the mission lane.
     requesters: BTreeMap<ClientKey, Requester>,
+    /// Verified capability claims for clients admitted with `cap.v1.*`.
+    claims: BTreeMap<ClientKey, CapabilityClaims>,
 }
 
 impl ClientRegistry {
@@ -43,11 +46,23 @@ impl ClientRegistry {
     pub fn remove(&mut self, client: ClientKey) {
         self.clients.remove(&client);
         self.requesters.remove(&client);
+        self.claims.remove(&client);
     }
 
     /// Records who an admitted connection is.
     pub fn set_requester(&mut self, client: ClientKey, requester: Requester) {
         self.requesters.insert(client, requester);
+    }
+
+    /// Records verified capability claims for an admitted connection.
+    pub fn set_claims(&mut self, client: ClientKey, claims: CapabilityClaims) {
+        self.claims.insert(client, claims);
+    }
+
+    /// Returns verified capability claims for `client`, if admitted by token.
+    #[must_use]
+    pub fn claims(&self, client: ClientKey) -> Option<&CapabilityClaims> {
+        self.claims.get(&client)
     }
 
     /// Who `client` is to the mission lane. A client that no connection

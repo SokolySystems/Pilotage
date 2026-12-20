@@ -3,7 +3,7 @@
 use std::time::Duration;
 use std::{future::Future, task::Poll};
 
-use pilotage_protocol::{ADMISSION_REJECTED_CLOSE_CODE, ClientHello};
+use pilotage_protocol::{ADMISSION_REJECTED_CLOSE_CODE, CapabilityClaims, ClientHello};
 use pilotage_session::{ClientKey, DomainEnvelope};
 use tokio::sync::mpsc;
 use tokio::time::Instant;
@@ -22,9 +22,13 @@ pub(super) struct AdmittedBootstrap {
     pub(super) recv: RecvStream,
     pub(super) hello: ClientHello,
     pub(super) pending: Vec<u8>,
-    /// The client presented the mission approver secret, or the host has
-    /// none.
+    /// Verified subject when admitted via a signed capability token.
+    pub(super) subject: Option<String>,
+    /// The client presented the mission approver secret, a capability token
+    /// granting approval, or the host has no configured credentials.
     pub(super) may_approve: bool,
+    /// Verified capability claims when admitted via a `cap.v1.*` token.
+    pub(super) claims: Option<CapabilityClaims>,
 }
 
 pub(super) async fn admit(
@@ -60,7 +64,7 @@ async fn read_hello(
             let DomainEnvelope::Hello(mut hello) = *message else {
                 return None;
             };
-            let may_approve = expected.check(&hello.join_token)?;
+            let identity = expected.check_at(&hello.join_token, host_unix_ms())?;
             discard_buffered_datagrams(connection).await?;
             // The session engine trusts the admitted transport, not the secret.
             hello.join_token.clear();
@@ -70,7 +74,9 @@ async fn read_hello(
                 recv,
                 hello,
                 pending,
-                may_approve,
+                subject: identity.subject,
+                may_approve: identity.may_approve,
+                claims: identity.claims,
             });
         }
         if pending.len() > MAX_BOOTSTRAP_FRAME_LEN + 10 {
@@ -113,15 +119,21 @@ pub(super) async fn introduce(
     to_engine: &mpsc::Sender<ToEngine>,
     client: ClientKey,
     hello: pilotage_protocol::ClientHello,
+    subject: Option<String>,
     may_approve: bool,
+    claims: Option<CapabilityClaims>,
     start: Instant,
 ) -> bool {
     let requester = pilotage_mission::Requester {
-        subject: hello.client_name.clone(),
+        subject: subject.unwrap_or_else(|| hello.client_name.clone()),
         may_approve,
     };
     if to_engine
-        .send(ToEngine::Requester { client, requester })
+        .send(ToEngine::Requester {
+            client,
+            requester,
+            claims,
+        })
         .await
         .is_err()
     {
@@ -129,4 +141,12 @@ pub(super) async fn introduce(
     }
     super::forward(to_engine, client, DomainEnvelope::Hello(hello), start).await;
     true
+}
+
+fn host_unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            u64::try_from(since.as_millis()).unwrap_or(u64::MAX)
+        })
 }

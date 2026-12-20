@@ -55,7 +55,9 @@ pub async fn run_connection(
         recv,
         hello,
         pending,
+        subject,
         may_approve,
+        claims,
     }) = admission::admit(&connection, &admission).await
     else {
         return;
@@ -97,7 +99,17 @@ pub async fn run_connection(
         }
         return;
     }
-    if !admission::introduce(&to_engine, client, hello, may_approve, start).await {
+    if !admission::introduce(
+        &to_engine,
+        client,
+        hello,
+        subject,
+        may_approve,
+        claims,
+        start,
+    )
+    .await
+    {
         return;
     }
 

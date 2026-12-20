@@ -12,6 +12,7 @@ fn remote_interfaces_require_a_token_but_local_defaults_are_usable() {
             bind_ip: address.parse().unwrap(),
             join_token: None,
             approver_token: None,
+            admission_pubkey: None,
         };
         assert!(matches!(
             options.validate(),
@@ -125,6 +126,7 @@ fn the_approver_secret_admits_as_approver_and_the_join_secret_does_not() {
     let guarded = super::Admission {
         join_token: Some(join.clone()),
         approver_token: Some(approver.clone()),
+        ..super::Admission::default()
     };
     assert_eq!(guarded.check(approver.as_bytes()), Some(true));
     assert_eq!(guarded.check(join.as_bytes()), Some(false));
@@ -134,7 +136,96 @@ fn the_approver_secret_admits_as_approver_and_the_join_secret_does_not() {
     let approver_only = super::Admission {
         join_token: None,
         approver_token: Some(approver.clone()),
+        ..super::Admission::default()
     };
     assert_eq!(approver_only.check(&[]), Some(false));
     assert_eq!(approver_only.check(approver.as_bytes()), Some(true));
+}
+
+#[test]
+fn capability_token_admission_enforces_pubkey_expiry_org_and_scope() {
+    use pilotage_protocol::{
+        AuthorityClass, CapabilityClaims, DIRECT_SCOPE, MOTION_SCOPE, SignedCapabilityToken,
+        encode_hex, public_key_from_secret,
+    };
+
+    let secret = [0x61; 32];
+    let pubkey = public_key_from_secret(&secret);
+    let key_file = TokenFile::new("pubkey", format!("{}\n", encode_hex(&pubkey)).as_bytes());
+    let options = NetworkOptions::default()
+        .with_admission_pubkey_file_blocking(Some(&key_file.0))
+        .unwrap();
+    assert!(options.validate().is_ok());
+
+    let remote = NetworkOptions {
+        bind_ip: Ipv4Addr::UNSPECIFIED.into(),
+        ..NetworkOptions::default()
+    }
+    .with_admission_pubkey_file_blocking(Some(&key_file.0))
+    .unwrap();
+    assert!(remote.validate().is_ok());
+
+    let mut admission = options.admission();
+    admission.policy = AdmissionPolicy::new().with_required_org("alpha");
+
+    let claims = CapabilityClaims {
+        token_id: "tok-host-1".to_owned(),
+        sub: "pilot-1".to_owned(),
+        org_or_faction: "alpha".to_owned(),
+        authority_class: AuthorityClass::Operator,
+        allowed_vehicles: vec![VehicleId::new(1)],
+        all_vehicles: false,
+        allowed_scopes: vec![ScopeId::new(MOTION_SCOPE)],
+        may_approve: false,
+        issued_at_unix_ms: 1_000,
+        expires_at_unix_ms: 10_000,
+    };
+    let signed = SignedCapabilityToken::sign(claims, &secret).unwrap();
+    let encoded = signed.encode_bytes();
+
+    // Valid token admits with verified claims and subject.
+    let admitted = admission.check_at(&encoded, 5_000).expect("admitted");
+    assert_eq!(admitted.subject.as_deref(), Some("pilot-1"));
+    assert!(!admitted.may_approve);
+    let claims_ref = admitted.claims.as_ref().expect("claims");
+    assert!(
+        admission
+            .check_lease_allowed(
+                Some(claims_ref),
+                VehicleId::new(1),
+                &ScopeId::new(MOTION_SCOPE),
+                5_000,
+            )
+            .is_allowed()
+    );
+    assert!(
+        !admission
+            .check_lease_allowed(
+                Some(claims_ref),
+                VehicleId::new(2),
+                &ScopeId::new(MOTION_SCOPE),
+                5_000,
+            )
+            .is_allowed()
+    );
+    assert!(
+        !admission
+            .check_lease_allowed(
+                Some(claims_ref),
+                VehicleId::new(1),
+                &ScopeId::new(DIRECT_SCOPE),
+                5_000,
+            )
+            .is_allowed()
+    );
+
+    // Expired token is rejected.
+    assert!(admission.check_at(&encoded, 10_000).is_none());
+    // Empty/non-capability token is rejected when only admission_pubkey is set.
+    assert!(admission.check_at(&[], 5_000).is_none());
+    assert!(admission.check_at(b"not-a-token", 5_000).is_none());
+    // Wrong org is rejected.
+    let mut wrong_org = admission.clone();
+    wrong_org.policy = AdmissionPolicy::new().with_required_org("beta");
+    assert!(wrong_org.check_at(&encoded, 5_000).is_none());
 }

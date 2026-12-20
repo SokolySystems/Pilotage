@@ -6,6 +6,8 @@
 //! `ScopeId` is a string because scopes are host-published vocabulary
 //! (ADR-0006), not a fixed enum.
 
+use serde::{Deserialize, Serialize};
+
 /// Identifies a session between a principal and a session host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct SessionId(u64);
@@ -43,7 +45,7 @@ impl PrincipalId {
 }
 
 /// Identifies a vehicle under remote control.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct VehicleId(u64);
 
 impl VehicleId {
@@ -65,7 +67,7 @@ impl VehicleId {
 ///
 /// Scopes are published by host capability discovery rather than hard-coded
 /// globally, per ADR-0006, so this is a string newtype rather than an enum.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct ScopeId(String);
 
 impl ScopeId {

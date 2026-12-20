@@ -63,8 +63,27 @@ pub struct CliArgs {
     pub join_token_file: Option<PathBuf>,
     /// Absolute path to the secret that admits a mission approver.
     pub approver_token_file: Option<PathBuf>,
+    /// Absolute path to a 64-hex Ed25519 public key used to verify `cap.v1.*` tokens.
+    pub admission_pubkey_file: Option<PathBuf>,
     /// Which vehicle adapter to embed.
     pub adapter: AdapterKind,
+}
+
+/// Environment variable supplying `--admission-pubkey-file` when the flag is absent.
+pub const ADMISSION_PUBKEY_FILE_ENV: &str = "PILOTAGE_ADMISSION_PUBKEY_FILE";
+
+impl CliArgs {
+    /// Returns the configured admission public-key file, falling back to
+    /// [`ADMISSION_PUBKEY_FILE_ENV`] when not set on the command line.
+    #[must_use]
+    pub fn resolve_admission_pubkey_file(&self) -> Option<PathBuf> {
+        if let Some(path) = &self.admission_pubkey_file {
+            return Some(path.clone());
+        }
+        std::env::var_os(ADMISSION_PUBKEY_FILE_ENV)
+            .filter(|value| !value.is_empty())
+            .map(PathBuf::from)
+    }
 }
 
 /// An error parsing command-line arguments.
@@ -112,6 +131,7 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, CliError> {
     let mut bind_ip = IpAddr::V4(Ipv4Addr::LOCALHOST);
     let mut join_token_file = None;
     let mut approver_token_file = None;
+    let mut admission_pubkey_file = None;
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         match arg.as_str() {
@@ -132,6 +152,12 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, CliError> {
                     .next()
                     .ok_or_else(|| CliError::MissingNetworkValue(arg.clone()))?;
                 approver_token_file = Some(PathBuf::from(value));
+            }
+            "--admission-pubkey-file" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| CliError::MissingNetworkValue(arg.clone()))?;
+                admission_pubkey_file = Some(PathBuf::from(value));
             }
             "--port" => {
                 let value = iter.next().ok_or(CliError::MissingPortValue)?;
@@ -161,6 +187,7 @@ pub fn parse_args(args: &[String]) -> Result<CliArgs, CliError> {
         bind_ip,
         join_token_file,
         approver_token_file,
+        admission_pubkey_file,
         adapter,
     })
 }

@@ -46,6 +46,7 @@ members = [
     "tools/loopback-probe",
     "tools/xtask",
     "hosts/session-host",
+    "services/identity-admission",
     "crates/pilotage-aircraft",
     "crates/pilotage-host-core",
 ]
@@ -97,6 +98,7 @@ pilotage-client-session = { path = "crates/pilotage-client-session" }
 pilotage-control = { path = "crates/pilotage-control" }
 pilotage-agent = { path = "crates/pilotage-agent" }
 pilotage-authority = { path = "crates/pilotage-authority" }
+pilotage-identity-admission = { path = "services/identity-admission" }
 pilotage-ingress = { path = "crates/pilotage-ingress" }
 pilotage-input = { path = "crates/pilotage-input" }
 pilotage-adapter-api = { path = "crates/pilotage-adapter-api" }

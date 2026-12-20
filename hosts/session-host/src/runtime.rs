@@ -36,7 +36,7 @@ pub use options::{
     RuntimeOptions, SURVEY_DEFAULT_HEIGHT_M,
 };
 mod network;
-pub use network::{Admission, NetworkError, NetworkOptions};
+pub use network::{Admission, AdmittedIdentity, NetworkError, NetworkOptions};
 // The envelope encoder is exported for the wire-fixture test: the committed
 // browser fixture must be THIS host's bytes, not a hand-maintained copy.
 pub use wire_codec::encode_envelope_message;

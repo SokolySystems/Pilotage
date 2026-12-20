@@ -4,6 +4,8 @@
 //! hand-written identifier and control types below, per ADR-0002 and
 //! ADR-0014. The crate-private `convert` module bridges the two.
 
+mod authority_class;
+mod capability_token;
 mod command_outcome;
 mod control;
 mod convert;
@@ -21,6 +23,7 @@ pub mod proposal_record;
 mod scopes;
 mod session;
 mod session_convert;
+mod step_up;
 mod takeoff_start_state;
 mod timing;
 mod vehicle_class;
@@ -28,6 +31,11 @@ pub mod video_frame;
 pub mod wire;
 mod zoom;
 
+pub use authority_class::AuthorityClass;
+pub use capability_token::{
+    CAPABILITY_TOKEN_PREFIX, CapabilityClaims, CapabilityTokenError, MAX_CAPABILITY_TOKEN_BYTES,
+    SignedCapabilityToken, decode_public_key_hex, encode_hex, public_key_from_secret,
+};
 pub use command_outcome::{COMMAND_ANSWER_WINDOW_MS, CommandOutcome};
 pub use control::{ButtonEdge, ControlPayload, LogicalAxisId, LogicalButtonId, ScopedControlFrame};
 pub use convert::{
@@ -54,6 +62,7 @@ pub use session::{
     Ping, Pong, ProfileActivation, SESSION_PROTOCOL_VERSION, ScopeHolderSnapshot,
     ScopeTransferAccept, ScopeTransferOffer, ScopeTransferRequest, ServerWelcome,
 };
+pub use step_up::{StepUpApprovalProof, StepUpError};
 pub use takeoff_start_state::TakeoffStartState;
 pub use vehicle_class::VehicleClass;
 pub use video_frame::{

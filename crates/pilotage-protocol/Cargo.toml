@@ -11,6 +11,10 @@ workspace = true
 pilotage-timing = { workspace = true }
 thiserror = { workspace = true }
 prost = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = "0.22.1"
+ed25519-dalek = { version = "2.2.0", default-features = false, features = ["alloc", "zeroize"] }
 sha2 = { workspace = true }
 subtle = "2.6.1"
 

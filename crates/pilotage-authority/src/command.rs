@@ -11,24 +11,7 @@ use core::time::Duration;
 
 use pilotage_protocol::{Generation, PrincipalId, ScopeId, VehicleId};
 
-/// The authority class an actor exercises for privileged operations
-/// (ADR-0006, ADR-0010).
-///
-/// Authority class gates which principals may revoke or emergency-override a
-/// scope. The precise policy matrix (which class may override which scope) is
-/// an open product question tracked in ADR-0010; the engine records and
-/// propagates the class but does not itself enforce a class hierarchy in v1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum AuthorityClass {
-    /// A peer operator exercising ordinary control authority.
-    Operator,
-    /// A supervisor or instructor exercising elevated authority.
-    Supervisor,
-    /// An administrator exercising the highest routine authority.
-    Administrator,
-    /// An automation agent acting on a policy's behalf.
-    Automation,
-}
+pub use pilotage_protocol::AuthorityClass;
 
 /// Reported liveness of a holder's control link (ADR-0010 link loss).
 ///
