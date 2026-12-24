@@ -1,5 +1,6 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Component, Path, PathBuf};
+use std::str::FromStr;
 
 use sha2::{Digest, Sha256};
 
@@ -39,10 +40,10 @@ impl ObjectName {
     }
 }
 
-impl TryFrom<&str> for ObjectName {
-    type Error = StorageError;
+impl FromStr for ObjectName {
+    type Err = StorageError;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         Self::new(value)
     }
 }

@@ -273,5 +273,5 @@ pub(super) fn to_from(
 fn time_to_go_s(solution: &NavigationSolution, distance_m: f64) -> Option<f64> {
     let velocity = &solution.velocity;
     let speed = velocity.north_mps.hypot(velocity.east_mps);
-    (speed.is_finite() && speed >= MIN_TIME_TO_GO_SPEED_MPS).then(|| distance_m / speed)
+    (speed.is_finite() && speed >= MIN_TIME_TO_GO_SPEED_MPS).then_some(distance_m / speed)
 }
