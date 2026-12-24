@@ -5,7 +5,10 @@
 #[path = "admission/client.rs"]
 mod client;
 use client::*;
-use pilotage_protocol::{ADMISSION_REJECTED_CLOSE_CODE, JoinToken, wire};
+use pilotage_protocol::{
+    ADMISSION_REJECTED_CLOSE_CODE, AuthorityClass, CapabilityClaims, JoinToken, MOTION_SCOPE,
+    ScopeId, SignedCapabilityToken, VehicleId, public_key_from_secret, wire,
+};
 use pilotage_session_host::cli::AdapterKind;
 use pilotage_session_host::runtime::{self, NetworkOptions, RuntimeOptions};
 use std::net::Ipv4Addr;
@@ -92,6 +95,61 @@ fn a_valid_hello_keeps_pipelined_commands_and_credentials_do_not_grant_a_lease()
         client
             .connection
             .close(wtransport::VarInt::from_u32(0), b"done");
+        host.shutdown().await;
+    });
+}
+
+const ISSUER_SECRET: [u8; 32] = [0x61; 32];
+
+/// A hello with a token of the host's issuer that names `vehicle` alone.
+fn hello_for_vehicle(vehicle: u64) -> Vec<u8> {
+    let claims = CapabilityClaims {
+        token_id: format!("token-{vehicle}"),
+        sub: "pilot-1".to_owned(),
+        org_or_faction: "alpha".to_owned(),
+        authority_class: AuthorityClass::Operator,
+        allowed_vehicles: vec![VehicleId::new(vehicle)],
+        all_vehicles: false,
+        allowed_scopes: vec![ScopeId::new(MOTION_SCOPE)],
+        may_approve: false,
+        issued_at_unix_ms: 1_000,
+        expires_at_unix_ms: 4_000_000_000_000,
+    };
+    let signed = SignedCapabilityToken::sign(claims, &ISSUER_SECRET).unwrap();
+    hello_with(signed.encode_bytes())
+}
+
+#[test]
+fn a_capability_token_leases_its_own_vehicle_and_is_refused_any_other() {
+    runtime().block_on(async {
+        let host = start_host_with(NetworkOptions {
+            admission_pubkey: Some(public_key_from_secret(&ISSUER_SECRET)),
+            ..NetworkOptions::default()
+        })
+        .await;
+
+        let mut other = Client::connect(host.local_addr).await;
+        other.send.write_all(&hello_for_vehicle(2)).await.unwrap();
+        other.welcome().await;
+        other.send.write_all(&lease()).await.unwrap();
+        let refused = other.lease_response().await;
+        assert!(!refused.granted);
+        assert_eq!(
+            refused.reason,
+            wire::LeaseDenialReason::NotAuthorized as i32
+        );
+
+        let mut own = Client::connect(host.local_addr).await;
+        own.send.write_all(&hello_for_vehicle(1)).await.unwrap();
+        own.welcome().await;
+        own.send.write_all(&lease()).await.unwrap();
+        assert!(own.lease_response().await.granted);
+
+        for client in [other, own] {
+            client
+                .connection
+                .close(wtransport::VarInt::from_u32(0), b"done");
+        }
         host.shutdown().await;
     });
 }

@@ -1,4 +1,8 @@
 use super::*;
+use pilotage_protocol::{
+    AuthorityClass, CapabilityClaims, DIRECT_SCOPE, MOTION_SCOPE, SignedCapabilityToken,
+    encode_hex, public_key_from_secret,
+};
 
 #[test]
 fn remote_interfaces_require_a_token_but_local_defaults_are_usable() {
@@ -142,15 +146,12 @@ fn the_approver_secret_admits_as_approver_and_the_join_secret_does_not() {
     assert_eq!(approver_only.check(approver.as_bytes()), Some(true));
 }
 
-#[test]
-fn capability_token_admission_enforces_pubkey_expiry_org_and_scope() {
-    use pilotage_protocol::{
-        AuthorityClass, CapabilityClaims, DIRECT_SCOPE, MOTION_SCOPE, SignedCapabilityToken,
-        encode_hex, public_key_from_secret,
-    };
+const ISSUER_SECRET: [u8; 32] = [0x61; 32];
 
-    let secret = [0x61; 32];
-    let pubkey = public_key_from_secret(&secret);
+/// A host that admits by the issuer's public key and requires the org "alpha", with the
+/// bytes of a token the issuer signed: vehicle 1, motion only, valid until 10,000 ms.
+fn host_and_token() -> (super::Admission, Vec<u8>) {
+    let pubkey = public_key_from_secret(&ISSUER_SECRET);
     let key_file = TokenFile::new("pubkey", format!("{}\n", encode_hex(&pubkey)).as_bytes());
     let options = NetworkOptions::default()
         .with_admission_pubkey_file_blocking(Some(&key_file.0))
@@ -180,10 +181,13 @@ fn capability_token_admission_enforces_pubkey_expiry_org_and_scope() {
         issued_at_unix_ms: 1_000,
         expires_at_unix_ms: 10_000,
     };
-    let signed = SignedCapabilityToken::sign(claims, &secret).unwrap();
-    let encoded = signed.encode_bytes();
+    let signed = SignedCapabilityToken::sign(claims, &ISSUER_SECRET).unwrap();
+    (admission, signed.encode_bytes())
+}
 
-    // Valid token admits with verified claims and subject.
+#[test]
+fn a_capability_token_leases_only_the_vehicle_and_scope_it_names() {
+    let (admission, encoded) = host_and_token();
     let admitted = admission.check_at(&encoded, 5_000).expect("admitted");
     assert_eq!(admitted.subject.as_deref(), Some("pilot-1"));
     assert!(!admitted.may_approve);
@@ -218,7 +222,12 @@ fn capability_token_admission_enforces_pubkey_expiry_org_and_scope() {
             )
             .is_allowed()
     );
+}
 
+#[test]
+fn an_expired_a_malformed_and_a_foreign_capability_token_are_refused() {
+    let (admission, encoded) = host_and_token();
+    assert!(admission.check_at(&encoded, 5_000).is_some());
     // Expired token is rejected.
     assert!(admission.check_at(&encoded, 10_000).is_none());
     // Empty/non-capability token is rejected when only admission_pubkey is set.

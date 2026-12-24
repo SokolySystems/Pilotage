@@ -28,14 +28,19 @@ pub fn token() -> JoinToken {
 }
 
 pub async fn start_host(join_token: Option<JoinToken>) -> RunningHost {
+    start_host_with(NetworkOptions {
+        join_token,
+        ..NetworkOptions::default()
+    })
+    .await
+}
+
+pub async fn start_host_with(network: NetworkOptions) -> RunningHost {
     pilotage_session_host::runtime::start_with_options(
         0,
         AdapterKind::Reference,
         RuntimeOptions {
-            network: NetworkOptions {
-                join_token,
-                ..NetworkOptions::default()
-            },
+            network,
             ..RuntimeOptions::default()
         },
     )
@@ -114,10 +119,15 @@ impl Client {
 }
 
 pub fn hello(token: Option<&JoinToken>) -> Vec<u8> {
+    hello_with(token.map_or_else(Vec::new, |value| value.as_bytes().to_vec()))
+}
+
+/// A hello that presents `credential`: a secret of the host or a signed token.
+pub fn hello_with(credential: Vec<u8>) -> Vec<u8> {
     encode(wire::envelope::Payload::ClientHello(wire::ClientHello {
         protocol_version: pilotage_protocol::SESSION_PROTOCOL_VERSION,
         client_name: "admission-test".into(),
-        join_token: token.map_or_else(Vec::new, |value| value.as_bytes().to_vec()),
+        join_token: credential,
     }))
 }
 
