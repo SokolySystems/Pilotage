@@ -2,6 +2,7 @@
 name = "pilotage-client-link"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 publish = false
 description = "The native WebTransport port of the client session: sockets and reader tasks, no protocol decisions"
 

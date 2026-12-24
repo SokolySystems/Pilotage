@@ -2,6 +2,7 @@
 name = "mission-operator"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 publish = false
 description = "A headless operator for mission lanes: propose, approve, start, steer and watch"
 

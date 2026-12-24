@@ -53,6 +53,7 @@ members = [
 
 [workspace.package]
 edition = "2024"
+license = "AGPL-3.0-or-later"
 
 [workspace.dependencies]
 turret-dji = { git = "https://github.com/SokolySystems/Turret", rev = "30f6ba9725200724245819680cc50a970e99965b" }

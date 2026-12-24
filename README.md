@@ -370,3 +370,10 @@ scores a judgment endpoint on labelled pictures.
 
 Start with [docs/architecture.md](docs/architecture.md), then the
 [ADR index](docs/adr/README.md).
+
+## License
+
+Copyright (C) 2026 Fang Luo.
+
+Pilotage is free software under the GNU Affero General Public License, version 3 or, at your
+option, any later version. The full text is in [LICENSE](LICENSE).
