@@ -11,19 +11,14 @@
 use std::time::Duration;
 
 use pilotage_adapter_api::VehicleAdapter;
-use pilotage_authority::{
-    AdmissionPolicy, AuthzAuditLog, AuthzAuditRecord, AuthzDecision, AuthzEventKind,
-};
+use pilotage_authority::{AdmissionPolicy, AuthzAuditLog};
 #[cfg(feature = "sim")]
 use pilotage_host_core::engine_actor::TelemetryTap;
 use pilotage_host_core::engine_actor::{
     EngineActor as CoreEngine, MessageClass, ToEngine as CoreCommand,
 };
-use pilotage_protocol::{Generation, LeaseDenialReason, LeaseResponse};
-use pilotage_session::{ClientKey, OutboundMessage, SessionEngine};
-#[cfg(feature = "sim")]
-use pilotage_timing::MonoTimestamp;
-use pilotage_timing::{BoundedLatencyLog, Stage, StageLatency};
+use pilotage_session::{ClientKey, DomainEnvelope, SessionEngine};
+use pilotage_timing::{BoundedLatencyLog, MonoTimestamp, Stage, StageLatency};
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::error::TrySendError;
 use tokio::time::Instant;
@@ -34,6 +29,7 @@ use crate::runtime::registry::ClientRegistry;
 
 mod command;
 mod drops;
+mod lease;
 mod mission;
 #[cfg(feature = "sim")]
 mod recorder;
@@ -143,77 +139,7 @@ impl<A: VehicleAdapter> EngineActor<A> {
                 client,
                 message,
                 now,
-            } => {
-                let is_disconnect =
-                    matches!(*message, pilotage_session::DomainEnvelope::Disconnect);
-                if let pilotage_session::DomainEnvelope::Lease(ref request) = *message
-                    && let Some(claims) = self.clients.claims(client).cloned()
-                {
-                    let now_unix_ms = host_unix_ms();
-                    match self.admission_policy.check_scope(
-                        &claims,
-                        request.vehicle,
-                        &request.scope,
-                        now_unix_ms,
-                    ) {
-                        AuthzDecision::Allowed => {
-                            self.audit_log.record(AuthzAuditRecord {
-                                timestamp_unix_ms: now_unix_ms,
-                                event: AuthzEventKind::LeaseAllowed,
-                                principal_sub: claims.sub,
-                                org_or_faction: claims.org_or_faction,
-                                token_id: Some(claims.token_id),
-                                vehicle: Some(request.vehicle),
-                                scope: Some(request.scope.clone()),
-                                action_digest: None,
-                                reason: "capability lease allowed".to_owned(),
-                            });
-                        }
-                        AuthzDecision::Denied(reason) => {
-                            self.audit_log.record(AuthzAuditRecord {
-                                timestamp_unix_ms: now_unix_ms,
-                                event: AuthzEventKind::LeaseDenied,
-                                principal_sub: claims.sub,
-                                org_or_faction: claims.org_or_faction,
-                                token_id: Some(claims.token_id),
-                                vehicle: Some(request.vehicle),
-                                scope: Some(request.scope.clone()),
-                                action_digest: None,
-                                reason: reason.to_string(),
-                            });
-                            let denied = OutboundMessage::LeaseResponse(LeaseResponse {
-                                vehicle: request.vehicle,
-                                scope: request.scope.clone(),
-                                granted: false,
-                                generation: Generation::new(0),
-                                reason: Some(LeaseDenialReason::NotAuthorized),
-                            });
-                            self.send_to(
-                                client,
-                                ToConnection::BootstrapMessage {
-                                    bytes: pilotage_host_core::wire_codec::encode_envelope_message(
-                                        &denied,
-                                    ),
-                                    opens_media: false,
-                                },
-                            );
-                            return;
-                        }
-                    }
-                }
-                let validate_start = Instant::now();
-                self.core.handle_command(CoreCommand::ClientMessage {
-                    client,
-                    message,
-                    now,
-                });
-                self.record_stage(Stage::Validate, validate_start.elapsed());
-                self.deliver();
-                if is_disconnect {
-                    self.clients.remove(client);
-                }
-                return;
-            }
+            } => return self.on_client_message(client, message, now),
             ToEngine::NavGuidance { vehicle, state } => {
                 self.core
                     .handle_command(CoreCommand::NavGuidance { vehicle, state });
@@ -234,6 +160,31 @@ impl<A: VehicleAdapter> EngineActor<A> {
             }
         }
         self.deliver();
+    }
+
+    fn on_client_message(
+        &mut self,
+        client: ClientKey,
+        message: Box<DomainEnvelope>,
+        now: MonoTimestamp,
+    ) {
+        let is_disconnect = matches!(*message, DomainEnvelope::Disconnect);
+        if let DomainEnvelope::Lease(ref request) = *message
+            && !self.admits_lease(client, request)
+        {
+            return;
+        }
+        let validate_start = Instant::now();
+        self.core.handle_command(CoreCommand::ClientMessage {
+            client,
+            message,
+            now,
+        });
+        self.record_stage(Stage::Validate, validate_start.elapsed());
+        self.deliver();
+        if is_disconnect {
+            self.clients.remove(client);
+        }
     }
 
     fn on_tick(&mut self) {

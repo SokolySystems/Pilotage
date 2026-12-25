@@ -62,26 +62,9 @@ pub async fn run_connection(
     else {
         return;
     };
-    let mut event_send = match connection.open_uni().await {
-        Ok(opening) => match opening.await {
-            Ok(stream) => stream,
-            Err(error) => {
-                warn!(%error, "session-events stream failed to open");
-                return;
-            }
-        },
-        Err(error) => {
-            warn!(%error, "failed to request session-events stream");
-            return;
-        }
-    };
-    // Every host-initiated uni stream leads with its kind tag so a reader can
-    // tell reliable session events from video frames; the event stream emits
-    // its tag once, before any envelope.
-    if event_send.write_all(&[SESSION_EVENTS]).await.is_err() {
-        warn!("session-events stream closed before its kind tag was written");
+    let Some(event_send) = open_session_events(&connection).await else {
         return;
-    }
+    };
     send.set_priority(CONTROL_STREAM_PRIORITY);
     event_send.set_priority(CONTROL_STREAM_PRIORITY);
 
@@ -130,6 +113,32 @@ pub async fn run_connection(
         media.deregister(client);
     }
     forward(&to_engine, client, DomainEnvelope::Disconnect, start).await;
+}
+
+/// Opens the reliable session-events stream.
+///
+/// Every host-initiated uni stream leads with its kind tag so a reader can
+/// tell reliable session events from video frames; the event stream emits
+/// its tag once, before any envelope.
+async fn open_session_events(connection: &Connection) -> Option<SendStream> {
+    let mut event_send = match connection.open_uni().await {
+        Ok(opening) => match opening.await {
+            Ok(stream) => stream,
+            Err(error) => {
+                warn!(%error, "session-events stream failed to open");
+                return None;
+            }
+        },
+        Err(error) => {
+            warn!(%error, "failed to request session-events stream");
+            return None;
+        }
+    };
+    if event_send.write_all(&[SESSION_EVENTS]).await.is_err() {
+        warn!("session-events stream closed before its kind tag was written");
+        return None;
+    }
+    Some(event_send)
 }
 
 /// Services inbound bootstrap-stream reads and datagrams until the
