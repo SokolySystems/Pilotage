@@ -15,60 +15,6 @@ mod scope;
 #[path = "response_target/tests.rs"]
 mod tests;
 
-/// Builders that give a test stage a complete scoped table.
-///
-/// A stage is only valid with one, so every fixture in the crate needs the
-/// same construction. Sharing it keeps a fixture from stating a table that
-/// agrees with itself but not with the stage it belongs to.
-#[cfg(test)]
-pub(crate) mod fixture {
-    use std::collections::BTreeMap;
-
-    use pilotage_trial::Digest;
-
-    use crate::{ControlChannel, ControlFamily, MissionReference, PhysicalUnit};
-
-    use super::{PhysicalTarget, ResponseTargetScope, ResponseTargetTable, TargetComparison};
-
-    /// One operator-velocity table over each partition and its limits.
-    #[allow(clippy::expect_used)]
-    pub(crate) fn covering(
-        partitions: &[(&[MissionReference], &BTreeMap<String, f64>)],
-    ) -> ResponseTargetTable {
-        let mut rows = Vec::new();
-        for (scenarios, limits) in partitions {
-            for scenario in *scenarios {
-                let scope = ResponseTargetScope {
-                    mission_revision_id: scenario.revision_id.clone(),
-                    mission_content_digest: scenario.content_digest,
-                    control_family: ControlFamily::OperatorVelocity,
-                    control_channel: ControlChannel::Roll,
-                    physical_target: PhysicalTarget {
-                        unit: PhysicalUnit::MetersPerSecond,
-                        value: 3.0,
-                    },
-                    envelope_digest: envelope_digest(scenario),
-                    authority_band: None,
-                };
-                rows.extend(
-                    scope.rows(
-                        limits
-                            .iter()
-                            .map(|(name, limit)| (name.as_str(), TargetComparison::AtMost, *limit)),
-                    ),
-                );
-            }
-        }
-        ResponseTargetTable::new(rows).expect("a fixture table is valid")
-    }
-
-    fn envelope_digest(scenario: &MissionReference) -> Digest {
-        let mut bytes = *scenario.content_digest.as_bytes();
-        bytes[0] ^= 0xa5;
-        Digest::from_bytes(bytes)
-    }
-}
-
 pub(super) use coverage::validate_for_stage;
 pub(crate) use document::verify_document;
 pub use motion::{ScenarioMotion, is_admissible};
@@ -479,5 +425,59 @@ fn validate_name(value: &str, kind: &str) -> Result<(), TuneError> {
 fn invalid_table(detail: impl Into<String>) -> TuneError {
     TuneError::InvalidStage {
         detail: detail.into(),
+    }
+}
+
+/// Builders that give a test stage a complete scoped table.
+///
+/// A stage is only valid with one, so every fixture in the crate needs the
+/// same construction. Sharing it keeps a fixture from stating a table that
+/// agrees with itself but not with the stage it belongs to.
+#[cfg(test)]
+pub(crate) mod fixture {
+    use std::collections::BTreeMap;
+
+    use pilotage_trial::Digest;
+
+    use crate::{ControlChannel, ControlFamily, MissionReference, PhysicalUnit};
+
+    use super::{PhysicalTarget, ResponseTargetScope, ResponseTargetTable, TargetComparison};
+
+    /// One operator-velocity table over each partition and its limits.
+    #[allow(clippy::expect_used)]
+    pub(crate) fn covering(
+        partitions: &[(&[MissionReference], &BTreeMap<String, f64>)],
+    ) -> ResponseTargetTable {
+        let mut rows = Vec::new();
+        for (scenarios, limits) in partitions {
+            for scenario in *scenarios {
+                let scope = ResponseTargetScope {
+                    mission_revision_id: scenario.revision_id.clone(),
+                    mission_content_digest: scenario.content_digest,
+                    control_family: ControlFamily::OperatorVelocity,
+                    control_channel: ControlChannel::Roll,
+                    physical_target: PhysicalTarget {
+                        unit: PhysicalUnit::MetersPerSecond,
+                        value: 3.0,
+                    },
+                    envelope_digest: envelope_digest(scenario),
+                    authority_band: None,
+                };
+                rows.extend(
+                    scope.rows(
+                        limits
+                            .iter()
+                            .map(|(name, limit)| (name.as_str(), TargetComparison::AtMost, *limit)),
+                    ),
+                );
+            }
+        }
+        ResponseTargetTable::new(rows).expect("a fixture table is valid")
+    }
+
+    fn envelope_digest(scenario: &MissionReference) -> Digest {
+        let mut bytes = *scenario.content_digest.as_bytes();
+        bytes[0] ^= 0xa5;
+        Digest::from_bytes(bytes)
     }
 }

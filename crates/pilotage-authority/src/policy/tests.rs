@@ -17,10 +17,16 @@ fn claims(class: AuthorityClass, may_approve: bool, all_vehicles: bool) -> Capab
     }
 }
 
+fn policy_and_engine() -> (AdmissionPolicy, AuthorityEngine) {
+    (
+        AdmissionPolicy::new().with_required_org("blue"),
+        AuthorityEngine::new(),
+    )
+}
+
 #[test]
-fn deny_by_default_checks_vehicle_scope_org_window_and_approver() {
-    let policy = AdmissionPolicy::new().with_required_org("blue");
-    let engine = AuthorityEngine::new();
+fn an_operator_is_held_to_the_vehicles_and_scopes_of_the_token() {
+    let (policy, engine) = policy_and_engine();
     let op = claims(AuthorityClass::Operator, false, false);
 
     assert_eq!(
@@ -53,10 +59,13 @@ fn deny_by_default_checks_vehicle_scope_org_window_and_approver() {
             DIRECT_SCOPE
         )))
     );
-    assert_eq!(
-        engine.authorize_approval(&policy, &op, 5_000),
-        AuthzDecision::Denied(AuthzDenialReason::ApprovalNotAllowed)
-    );
+}
+
+#[test]
+fn a_token_out_of_its_time_or_of_another_org_is_refused() {
+    let (policy, engine) = policy_and_engine();
+    let op = claims(AuthorityClass::Operator, false, false);
+
     assert_eq!(
         engine.authorize_vehicle(&policy, &op, VehicleId::new(1), 10_000),
         AuthzDecision::Denied(AuthzDenialReason::TokenExpired)
@@ -71,7 +80,17 @@ fn deny_by_default_checks_vehicle_scope_org_window_and_approver() {
             actual: "red".to_owned(),
         })
     );
+}
 
+#[test]
+fn only_a_supervisor_approves_and_overrides() {
+    let (policy, engine) = policy_and_engine();
+    let op = claims(AuthorityClass::Operator, false, false);
+
+    assert_eq!(
+        engine.authorize_approval(&policy, &op, 5_000),
+        AuthzDecision::Denied(AuthzDenialReason::ApprovalNotAllowed)
+    );
     assert_eq!(
         engine.authorize_override(
             &policy,
