@@ -3,6 +3,7 @@ name = "pilotage-host-core"
 description = "Pilotage's embeddable vehicle host: the mission principal, the session engine and the Aviate adapter on an injected clock, with the MAVLink bytes moved by the host"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [lints]

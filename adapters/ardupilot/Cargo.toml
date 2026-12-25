@@ -3,6 +3,7 @@ name = "pilotage-adapter-ardupilot"
 description = "VehicleAdapter for ArduCopter over MAVLink 2.0: telemetry, GUIDED body-velocity control, takeoff, and arming"
 version = "0.1.0"
 edition.workspace = true
+license.workspace = true
 publish = false
 
 [lints]
